@@ -1,0 +1,427 @@
+@{
+    ViewData["Title"] = "BOM Archive History";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .main-wrapper {
+        height: calc(100vh - 100px);
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
+    }
+
+    .table-container {
+        flex-grow: 1;
+        overflow-y: auto;
+    }
+
+    .table thead th {
+        position: sticky;
+        top: 0;
+        background-color: #f8f9fa;
+        z-index: 10;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        font-size: 0.8rem;
+    }
+
+    .status-pill::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    .status-obsolete {
+        color: #dc2626;
+    }
+
+    .status-obsolete::before {
+        background: #dc2626;
+    }
+
+    .stat-card {
+        border-radius: 10px;
+        border: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
+    }
+</style>
+
+<div class="container-fluid main-wrapper">
+    <div class="mb-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small mb-2">
+                <li class="breadcrumb-item"><a href="@Url.Action("Dashboard", "Manufacturer")" class="text-decoration-none">Manufacturer</a></li>
+                <li class="breadcrumb-item"><a href="@Url.Action("BOMManagement", "Manufacturer")" class="text-decoration-none">BOM Management</a></li>
+                <li class="breadcrumb-item active">Archive History</li>
+            </ol>
+        </nav>
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="mb-0"><i class="fas fa-archive text-secondary me-2"></i>BOM Archive History</h4>
+                <small class="text-muted">View all archived Bill of Materials entries</small>
+            </div>
+            <a href="@Url.Action("BOMManagement", "Manufacturer")" class="btn btn-outline-secondary shadow-sm">
+                <i class="fas fa-arrow-left me-2"></i>Back to BOM Management
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <div class="text-secondary mb-1"><i class="fas fa-archive fa-2x opacity-50"></i></div>
+                    <h3 class="fw-bold mb-0" id="totalArchived">0</h3>
+                    <small class="text-muted">Total Archived</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <div class="text-primary mb-1"><i class="fas fa-boxes fa-2x opacity-50"></i></div>
+                    <h3 class="fw-bold mb-0" id="uniqueProducts">0</h3>
+                    <small class="text-muted">Unique Products</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <div class="text-info mb-1"><i class="fas fa-code-branch fa-2x opacity-50"></i></div>
+                    <h3 class="fw-bold mb-0" id="uniqueVersions">0</h3>
+                    <small class="text-muted">Unique Versions</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <div class="text-warning mb-1"><i class="fas fa-calendar-times fa-2x opacity-50"></i></div>
+                    <h3 class="fw-bold mb-0" id="archivedThisMonth">0</h3>
+                    <small class="text-muted">Archived This Month</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-body">
+            <div class="row align-items-end g-3">
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1">Search</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" class="form-control border-start-0 ps-0" id="searchInput"
+                               placeholder="Search product, material..." onkeyup="applyFilters()">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">Product</label>
+                    <select class="form-select" id="filterProduct" onchange="applyFilters()">
+                        <option value="">All Products</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">Version</label>
+                    <select class="form-select" id="filterVersion" onchange="applyFilters()">
+                        <option value="">All Versions</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">Date Range</label>
+                    <select class="form-select" id="filterDateRange" onchange="applyFilters()">
+                        <option value="">All Time</option>
+                        <option value="7">Last 7 Days</option>
+                        <option value="30">Last 30 Days</option>
+                        <option value="90">Last 90 Days</option>
+                        <option value="365">Last Year</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                        <i class="fas fa-redo me-1"></i>Reset Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card flex-grow-1 d-flex flex-column border-0 shadow-sm">
+        <div class="card-header border-bottom d-flex justify-content-between align-items-center bg-white py-3">
+            <div>
+                <h5 class="mb-0">Archived BOM Entries</h5>
+                <small class="text-muted">Total: <span id="archiveCount">0</span> entries</small>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <select class="form-select form-select-sm" id="pageSizeSelect" style="width: auto;" onchange="changePageSize(this.value)">
+                    <option value="10">10 per page</option>
+                    <option value="25">25 per page</option>
+                    <option value="50">50 per page</option>
+                </select>
+            </div>
+        </div>
+        <div class="card-body table-container p-0">
+            <table class="table-hover mb-0 table align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Product</th>
+                        <th>Raw Material</th>
+                        <th>Qty / Unit</th>
+                        <th>Version</th>
+                        <th>Status</th>
+                        <th>Created By</th>
+                        <th>Effective Date</th>
+                        <th class="pe-4">Archived Date</th>
+                    </tr>
+                </thead>
+                <tbody id="archiveTableBody">
+                    <tr>
+                        <td colspan="8" class="text-muted py-5 text-center">
+                            <i class="fas fa-spinner fa-spin fa-2x d-block mb-2 opacity-25"></i>
+                            <p class="mb-0">Loading archive...</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-white border-top py-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <small class="text-muted" id="paginationInfo">Showing 0 to 0 of 0 entries</small>
+                <nav aria-label="Archive pagination">
+                    <ul class="pagination pagination-sm mb-0" id="paginationControls"></ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let allArchived = [];
+    let filtered = [];
+    let currentPage = 1;
+    let pageSize = 10;
+
+    $(document).ready(function () {
+        loadArchivedBOMs();
+    });
+
+    async function loadArchivedBOMs() {
+        try {
+            const response = await fetch('/Manufacturer/GetArchivedBOMs');
+            const result = await response.json();
+
+            if (result.success) {
+                allArchived = result.data || [];
+                filtered = allArchived;
+                populateFilters();
+                updateSummaryCards();
+                renderTable(filtered);
+            } else {
+                renderEmpty();
+            }
+        } catch (error) {
+            console.error('Error loading archived BOMs:', error);
+            renderEmpty();
+        }
+    }
+
+    function populateFilters() {
+        const products = [...new Set(allArchived.map(b => b.productName))].sort();
+        const versions = [...new Set(allArchived.map(b => b.version))].sort();
+
+        const $prod = $('#filterProduct');
+        $prod.empty().append('<option value="">All Products</option>');
+        products.forEach(p => $prod.append(`<option value="${p}">${p}</option>`));
+
+        const $ver = $('#filterVersion');
+        $ver.empty().append('<option value="">All Versions</option>');
+        versions.forEach(v => $ver.append(`<option value="${v}">${v}</option>`));
+    }
+
+    function updateSummaryCards() {
+        const total = allArchived.length;
+        const uniqueProducts = new Set(allArchived.map(b => b.productName)).size;
+        const uniqueVersions = new Set(allArchived.map(b => b.version)).size;
+
+        const now = new Date();
+        const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        const archivedThisMonth = allArchived.filter(b => {
+            const archivedDate = b.archivedDate ? new Date(b.archivedDate) : null;
+            return archivedDate && archivedDate >= thisMonthStart;
+        }).length;
+
+        $('#totalArchived').text(total);
+        $('#uniqueProducts').text(uniqueProducts);
+        $('#uniqueVersions').text(uniqueVersions);
+        $('#archivedThisMonth').text(archivedThisMonth);
+    }
+
+    function applyFilters() {
+        const search = $('#searchInput').val().toLowerCase();
+        const product = $('#filterProduct').val();
+        const version = $('#filterVersion').val();
+        const dateRange = parseInt($('#filterDateRange').val()) || 0;
+
+        const cutoff = dateRange > 0
+            ? new Date(Date.now() - dateRange * 24 * 60 * 60 * 1000)
+            : null;
+
+        filtered = allArchived.filter(b => {
+            const matchProduct = !product || b.productName === product;
+            const matchVersion = !version || b.version === version;
+            const matchSearch = !search ||
+                b.productName.toLowerCase().includes(search) ||
+                b.rawMaterialName.toLowerCase().includes(search) ||
+                (b.notes || '').toLowerCase().includes(search) ||
+                (b.createdBy || '').toLowerCase().includes(search);
+            const matchDate = !cutoff ||
+                (b.archivedDate && new Date(b.archivedDate) >= cutoff);
+
+            return matchProduct && matchVersion && matchSearch && matchDate;
+        });
+
+        currentPage = 1;
+        $('#archiveCount').text(filtered.length);
+        renderTable(filtered);
+    }
+
+    function resetFilters() {
+        $('#searchInput').val('');
+        $('#filterProduct').val('');
+        $('#filterVersion').val('');
+        $('#filterDateRange').val('');
+        filtered = allArchived;
+        currentPage = 1;
+        $('#archiveCount').text(filtered.length);
+        renderTable(filtered);
+    }
+
+    function renderTable(boms) {
+        const tbody = $('#archiveTableBody');
+        tbody.empty();
+
+        if (!boms || boms.length === 0) {
+            renderEmpty();
+            renderPagination(0);
+            return;
+        }
+
+        const start = (currentPage - 1) * pageSize;
+        const paginated = boms.slice(start, start + pageSize);
+
+        paginated.forEach(bom => {
+            const effectiveDate = bom.effectiveDate
+                ? new Date(bom.effectiveDate).toLocaleDateString()
+                : '<span class="text-muted">—</span>';
+            const archivedDate = bom.archivedDate
+                ? new Date(bom.archivedDate).toLocaleString()
+                : '<span class="text-muted">—</span>';
+            tbody.append(`
+                <tr>
+                    <td class="ps-4">
+                        <strong>${bom.productName}</strong>
+                        <br><small class="text-muted">${bom.category || ''}</small>
+                    </td>
+                    <td>
+                        <strong>${bom.rawMaterialName}</strong>
+                        <br><small class="text-muted">${bom.rawMaterialCategory || ''}</small>
+                    </td>
+                    <td><strong>${bom.quantityRequired}</strong> ${bom.unit}</td>
+                    <td><span class="text-primary fw-bold">${bom.version}</span></td>
+                    <td><span class="status-pill status-obsolete">Archived</span></td>
+                    <td>${bom.createdBy || '<span class="text-muted">N/A</span>'}</td>
+                    <td>${effectiveDate}</td>
+                    <td class="pe-4"><span class="text-danger">${archivedDate}</span></td>
+                </tr>
+            `);
+        });
+
+        renderPagination(boms.length);
+    }
+
+    function renderEmpty() {
+        $('#archiveTableBody').html(`
+            <tr>
+                <td colspan="8" class="text-muted py-5 text-center">
+                    <i class="fas fa-archive fa-2x d-block mb-2 opacity-25"></i>
+                    <p class="mb-0">No archived BOMs found</p>
+                    <small>Archived BOM entries will appear here</small>
+                </td>
+            </tr>
+        `);
+    }
+
+    function renderPagination(totalItems) {
+        const totalPages = Math.ceil(totalItems / pageSize);
+        const start = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+        const end = Math.min(currentPage * pageSize, totalItems);
+
+        $('#paginationInfo').text(`Showing ${start} to ${end} of ${totalItems} entries`);
+
+        const $controls = $('#paginationControls');
+        $controls.empty();
+
+        if (totalPages <= 1) return;
+
+        $controls.append(`<li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="goToPage(${currentPage - 1}); return false;">&laquo;</a>
+        </li>`);
+
+        const maxVisible = 5;
+        let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+        let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+        if (endPage - startPage < maxVisible - 1) startPage = Math.max(1, endPage - maxVisible + 1);
+
+        if (startPage > 1) {
+            $controls.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(1); return false;">1</a></li>`);
+            if (startPage > 2) $controls.append(`<li class="page-item disabled"><span class="page-link">&hellip;</span></li>`);
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+            $controls.append(`<li class="page-item ${i === currentPage ? 'active' : ''}">
+                <a class="page-link" href="#" onclick="goToPage(${i}); return false;">${i}</a>
+            </li>`);
+        }
+
+        if (endPage < totalPages) {
+            if (endPage < totalPages - 1) $controls.append(`<li class="page-item disabled"><span class="page-link">&hellip;</span></li>`);
+            $controls.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(${totalPages}); return false;">${totalPages}</a></li>`);
+        }
+
+        $controls.append(`<li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="goToPage(${currentPage + 1}); return false;">&raquo;</a>
+        </li>`);
+    }
+
+    function goToPage(page) {
+        const totalPages = Math.ceil(filtered.length / pageSize);
+        if (page < 1 || page > totalPages) return;
+        currentPage = page;
+        renderTable(filtered);
+    }
+
+    function changePageSize(size) {
+        pageSize = parseInt(size);
+        currentPage = 1;
+        renderTable(filtered);
+    }
+</script>
+}

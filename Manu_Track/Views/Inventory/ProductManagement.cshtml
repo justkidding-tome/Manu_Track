@@ -1,0 +1,1066 @@
+﻿@model List<Manu_Track.Models.ProductItem>
+
+@{
+    ViewData["Title"] = "Product Management";
+}
+
+<div class="container-fluid px-4 py-4">
+    <div class="row align-items-center mb-4">
+        <div class="col-md-8">
+            <h1 class="h3 fw-bold mb-1">Product Management</h1>
+            <p class="text-secondary mb-0">View and manage inventory products and materials.</p>
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+                    @TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+                    @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+        </div>
+    </div>
+    
+    <!-- Phase 3: Production Readiness Dashboard Widget -->
+    <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-body py-3">
+            <div class="row g-3 text-center">
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center justify-content-center">
+                        <div class="bg-primary rounded-circle me-3 bg-opacity-10 p-3">
+                            <i class="fas fa-box fa-lg text-primary"></i>
+                        </div>
+                        <div class="text-start">
+                            <h4 class="fw-bold mb-0" id="totalProducts">0</h4>
+                            <small class="text-muted">Total Products</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center justify-content-center">
+                        <div class="bg-success rounded-circle me-3 bg-opacity-10 p-3">
+                            <i class="fas fa-check-circle fa-lg text-success"></i>
+                        </div>
+                        <div class="text-start">
+                            <h4 class="fw-bold mb-0" id="productsWithBOM">0</h4>
+                            <small class="text-muted">Products with BOM</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center justify-content-center">
+                        <div class="bg-warning rounded-circle me-3 bg-opacity-10 p-3">
+                            <i class="fas fa-industry fa-lg text-warning"></i>
+                        </div>
+                        <div class="text-start">
+                            <h4 class="fw-bold mb-0" id="productionReady">--</h4>
+                            <small class="text-muted">Production Ready</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center justify-content-center">
+                        <div class="bg-info rounded-circle me-3 bg-opacity-10 p-3">
+                            <i class="fas fa-peso-sign fa-lg text-info"></i>
+                        </div>
+                        <div class="text-start">
+                            <h4 class="fw-bold mb-0" id="avgBOMCost">₱0</h4>
+                            <small class="text-muted">Avg. MFG Cost</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card d-print-none mb-4 border-0 shadow-sm">
+        <div class="card-body p-3">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="small fw-semibold text-muted mb-1">Search</label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" class="form-control border-start-0" id="searchInput" placeholder="Search product name...">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label class="small fw-semibold text-muted mb-1">Category</label>
+                    <select class="form-select form-select-sm" id="categoryFilter">
+                        <option value="">All Categories</option>
+                        <option value="CPU">CPU</option>
+                        <option value="GPU">GPU</option>
+                        <option value="Motherboard">Motherboard</option>
+                        <option value="RAM">RAM</option>
+                        <option value="Storage">Storage</option>
+                        <option value="Power Supply">Power Supply</option>
+                        <option value="PC Case">PC Case</option>
+                        <option value="Cooling">Cooling</option>
+                        <option value="Peripheral">Peripheral</option>
+                        <option value="Cables & Accessories">Cables & Accessories</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="small fw-semibold text-muted mb-1">BOM Status</label>
+                    <select class="form-select form-select-sm" id="bomStatusFilter">
+                        <option value="">All Products</option>
+                        <option value="hasBOM">Has BOM</option>
+                        <option value="noBOM">No BOM</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button class="btn btn-sm btn-primary flex-grow-1" onclick="filterProducts()">Apply</button>
+                    <button class="btn btn-sm btn-light flex-grow-1 border" onclick="resetFilters()">Reset</button>
+                </div>
+                <div class="col-md-3 d-flex justify-content-end gap-2">
+                    <button class="btn btn-outline-secondary btn-sm px-3" onclick="syncProducts()" title="Sync products to inventory for Stock In/Sales">
+                        <i class="fas fa-sync me-1"></i> Sync
+                    </button>
+                    <button class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#addProductModal">
+                        <i class="fas fa-plus me-1"></i> Add Product
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table-hover mb-0 table align-middle">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="text-muted small fw-bold border-0 ps-4">PRODUCT NAME</th>
+                        <th class="text-muted small fw-bold border-0">CATEGORY</th>
+                        <th class="text-muted small fw-bold border-0">PART CODE</th>
+                        <th class="text-muted small fw-bold border-0">UNIT PRICE</th>
+                        <th class="text-muted small fw-bold border-0">BOM STATUS</th>
+                        <th class="text-muted small fw-bold border-0">MFG COST</th>
+                        <th class="text-muted small fw-bold border-0">STATUS</th>
+                        <th class="text-muted small fw-bold d-print-none border-0 text-center">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody class="border-top-0" id="productsTableBody">
+                    <tr>
+                        <td colspan="8" class="text-muted py-4 text-center">Loading products...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-footer d-print-none bg-white py-3">
+            <div class="row align-items-center">
+                <div class="col-md-6 small">
+                    <span id="productCount">0</span> products loaded
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Product Modal -->
+<div class="modal fade" id="addProductModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-0">
+                <h5 class="modal-title fw-bold">Add New Product</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form method="post" action="@Url.Action("AddProduct", "Inventory")">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Product Name</label>
+                            <input type="text" name="prodName" class="form-control" placeholder="Enter product name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Unit</label>
+                            <input type="text" name="unit" class="form-control" placeholder="e.g., pieces, boxes">
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Category</label>
+                            <select name="category" class="form-select" required>
+                                <option value="">Select Category</option>
+                                <option value="CPU">CPU</option>
+                                <option value="Motherboard">Motherboard</option>
+                                <option value="RAM">RAM</option>
+                                <option value="Storage">Storage</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Unit Price (₱)</label>
+                            <input type="number" name="unitCost" class="form-control" placeholder="0.00" step="0.01" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Description</label>
+                        <textarea name="description" class="form-control" rows="3" placeholder="Enter product description"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="document.querySelector('#addProductModal form').submit()">Add Product</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Product Modal -->
+<div class="modal fade" id="editProductModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-0">
+                <h5 class="modal-title fw-bold">Edit Product</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form method="post" action="@Url.Action("EditProduct", "Inventory")" id="editForm">
+                    <input type="hidden" id="productId" name="id">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Product Name <span class="text-danger">*</span></label>
+                            <input type="text" id="editProdName" name="prodName" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Brand</label>
+                            <input type="text" id="editBrand" name="brand" class="form-control" placeholder="e.g., Intel, AMD">
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Category <span class="text-danger">*</span></label>
+                            <select id="editCategory" name="category" class="form-select" required>
+                                <option value="">Select Category</option>
+                                <option value="CPU">CPU (Processors)</option>
+                                <option value="GPU">GPU (Graphics Cards)</option>
+                                <option value="Motherboard">Motherboard</option>
+                                <option value="RAM">RAM (Memory)</option>
+                                <option value="Storage">Storage (SSD/HDD)</option>
+                                <option value="Power Supply">Power Supply</option>
+                                <option value="PC Case">PC Case</option>
+                                <option value="Cooling">Cooling (Fans/AIO)</option>
+                                <option value="Peripheral">Peripherals</option>
+                                <option value="Cables & Accessories">Cables & Accessories</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Unit <span class="text-danger">*</span></label>
+                            <input type="text" id="editUnit" name="unit" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Specifications</label>
+                            <input type="text" id="editSpecifications" name="specifications" class="form-control" placeholder="e.g., 16GB DDR5 5600MHz">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Unit Price (₱) <span class="text-danger">*</span></label>
+                            <input type="number" id="editUnitCost" name="unitCost" class="form-control" step="0.01" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Supplier</label>
+                            <input type="text" id="editSupplier" name="supplier" class="form-control" placeholder="e.g., TechSupply Co.">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Description</label>
+                        <textarea id="editDescription" name="description" class="form-control" rows="3" placeholder="Enter product description"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="document.getElementById('editForm').submit()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Product Details Modal -->
+<div class="modal fade" id="viewProductModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-0">
+                <h5 class="modal-title fw-bold">Product Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Product Name</label>
+                        <p class="fw-medium mb-0" id="viewProdName"></p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Part Code</label>
+                        <p class="fw-medium mb-0" id="viewProductId"></p>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Category</label>
+                        <p class="mb-0"><span class="badge rounded-pill bg-info text-info bg-opacity-10" id="viewCategory"></span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Unit</label>
+                        <p class="mb-0"><span class="badge bg-success text-success bg-opacity-10" id="viewUnit"></span></p>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Unit Price</label>
+                        <p class="fw-semibold mb-0" id="viewUnitCost"></p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold text-muted">Status</label>
+                        <p class="mb-0"><span class="badge rounded-pill bg-success text-success bg-opacity-10">Active</span></p>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Description</label>
+                    <p class="mb-0" id="viewDescription"></p>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Phase 2: BOM Details Modal -->
+<div class="modal fade" id="bomModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-0">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-list-ul text-success me-2"></i>
+                    Bill of Materials - <span id="bomProductName"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <!-- Loading State -->
+                <div id="bomLoading" class="py-4 text-center">
+                    <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                    <p class="text-muted mt-2">Loading BOM data...</p>
+                </div>
+
+                <!-- No BOM State -->
+                <div id="bomEmpty" class="d-none py-4 text-center">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No BOM Defined</h5>
+                    <p class="text-muted">This product doesn't have a Bill of Materials yet.</p>
+                    <button class="btn btn-primary" onclick="showAddBOMForm()">
+                        <i class="fas fa-plus me-1"></i> Create BOM
+                    </button>
+                </div>
+
+                <!-- BOM Content -->
+                <div id="bomContent" class="d-none">
+                    <!-- BOM Items Table -->
+                    <div class="table-responsive mb-4">
+                        <table class="table-hover table align-middle">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="small fw-bold text-muted">RAW MATERIAL</th>
+                                    <th class="small fw-bold text-muted">CATEGORY</th>
+                                    <th class="small fw-bold text-muted text-end">QTY REQUIRED</th>
+                                    <th class="small fw-bold text-muted">UNIT</th>
+                                    <th class="small fw-bold text-muted text-end">UNIT COST</th>
+                                    <th class="small fw-bold text-muted text-end">TOTAL COST</th>
+                                    <th class="small fw-bold text-muted text-center">IN STOCK</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bomItemsTable">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- BOM Summary -->
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="alert alert-info mb-0">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-semibold"><i class="fas fa-calculator me-2"></i>Total BOM Cost:</span>
+                                    <span class="h5 fw-bold mb-0">₱<span id="totalBOMCost">0.00</span></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="alert alert-success mb-0">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-semibold"><i class="fas fa-cubes me-2"></i>Material Items:</span>
+                                    <span class="h5 fw-bold mb-0"><span id="bomItemCount">0</span></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Add BOM Item Section -->
+                    <div class="card border-primary mt-4" id="addBOMSection" style="display: none;">
+                        <div class="card-header bg-primary border-0 bg-opacity-10">
+                            <h6 class="text-primary mb-0"><i class="fas fa-plus-circle me-2"></i>Add Material to BOM</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Raw Material</label>
+                                    <select class="form-select" id="bomRawMaterialId">
+                                        <option value="">Select Material...</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold">Quantity Required</label>
+                                    <input type="number" class="form-control" id="bomQuantityRequired" placeholder="0" step="0.01" min="0.01">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-semibold">Unit</label>
+                                    <input type="text" class="form-control" id="bomUnit" placeholder="e.g., pcs">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold">&nbsp;</label>
+                                    <button class="btn btn-primary w-100" onclick="addBOMItem()">
+                                        <i class="fas fa-plus me-1"></i> Add Item
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <label class="form-label small fw-semibold">Notes (Optional)</label>
+                                <textarea class="form-control" id="bomNotes" rows="2" placeholder="Additional notes about this material..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-outline-primary" id="toggleAddBOMBtn" onclick="toggleAddBOMForm()">
+                    <i class="fas fa-plus me-1"></i> Add Material
+                </button>
+                <button type="button" class="btn btn-success" onclick="checkMaterialAvailability()">
+                    <i class="fas fa-clipboard-check me-1"></i> Check Availability
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Material Availability Modal -->
+<div class="modal fade" id="availabilityModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-0">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-clipboard-check text-warning me-2"></i>
+                    Production Readiness Check
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <!-- Loading State -->
+                <div id="availabilityLoading" class="py-4 text-center">
+                    <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+                    <p class="text-muted mt-2">Checking material availability...</p>
+                </div>
+
+                <!-- Results -->
+                <div id="availabilityContent" class="d-none">
+                    <!-- Overall Status Banner -->
+                    <div class="alert" id="availabilityStatus">
+                    </div>
+
+                    <!-- Quantity Input -->
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Production Quantity</label>
+                        <div class="input-group">
+                            <input type="number" class="form-control" id="productionQuantity" value="1" min="1">
+                            <button class="btn btn-outline-secondary" onclick="recheckAvailability()">
+                                <i class="fas fa-sync me-1"></i> Recheck
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Material Breakdown -->
+                    <h6 class="fw-bold mb-3">Material Requirements</h6>
+                    <div class="table-responsive">
+                        <table class="table-sm table">
+                            <thead>
+                                <tr>
+                                    <th>Material</th>
+                                    <th class="text-end">Required</th>
+                                    <th class="text-end">Available</th>
+                                    <th class="text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="availabilityTable">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Recommendations -->
+                    <div class="alert alert-info mt-3" id="availabilityRecommendation">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-white {
+        background-color: #ffffff !important;
+    }
+
+    .table thead th {
+        letter-spacing: 0.05em;
+        font-size: 0.75rem;
+    }
+
+    .badge {
+        font-weight: 600;
+        font-size: 0.75rem;
+        border: 1px solid transparent;
+    }
+
+    code {
+        background-color: #f8f9fa;
+        padding: 2px 6px;
+        border-radius: 3px;
+        color: #e83e8c;
+        font-size: 0.85rem;
+    }
+
+    .page-link {
+        border: none;
+        color: #6c757d;
+        margin: 0 2px;
+        border-radius: 4px !important;
+    }
+
+    .page-item.active .page-link {
+        background-color: #0d6efd;
+        color: #fff;
+    }
+</style>
+
+<script>
+    let allProducts = [];
+    let currentProductId = null;
+    let allRawMaterials = [];
+
+    // Load products on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadProducts();
+        loadRawMaterials();
+    });
+
+    // Load all raw materials for BOM dropdown
+    function loadRawMaterials() {
+        fetch('@Url.Action("GetAllProducts", "Inventory")')
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    allRawMaterials = result.data;
+                    populateRawMaterialDropdown();
+                }
+            })
+            .catch(error => console.error('Error loading raw materials:', error));
+    }
+
+    function populateRawMaterialDropdown() {
+        const select = document.getElementById('bomRawMaterialId');
+        select.innerHTML = '<option value="">Select Material...</option>';
+        allRawMaterials.forEach(material => {
+            const option = document.createElement('option');
+            option.value = material.productItem_Id;
+            option.textContent = `${material.prodName} (${material.category})`;
+            select.appendChild(option);
+        });
+    }
+
+    // Load products from API
+    function loadProducts() {
+        fetch('@Url.Action("GetAllProducts", "Inventory")')
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    allProducts = result.data;
+                    displayProducts(allProducts);
+                    updateDashboardStats(allProducts);
+                } else {
+                    console.error('Error loading products:', result.message);
+                    showErrorMessage('Error loading products. Please refresh the page.');
+                }
+            })
+            .catch(error => {
+                console.error('Error loading products:', error);
+                showErrorMessage('Error loading products. Please refresh the page.');
+            });
+    }
+
+    // Update dashboard statistics
+    function updateDashboardStats(products) {
+        const total = products.length;
+        const withBOM = products.filter(p => p.hasBOM).length;
+        const avgCost = products.filter(p => p.hasBOM && p.totalBOMCost > 0)
+            .reduce((sum, p) => sum + p.totalBOMCost, 0) / (withBOM || 1);
+
+        document.getElementById('totalProducts').textContent = total;
+        document.getElementById('productsWithBOM').textContent = withBOM;
+        document.getElementById('avgBOMCost').textContent = '₱' + avgCost.toFixed(2);
+    }
+
+    // Display products in table
+    function displayProducts(products) {
+        const tbody = document.getElementById('productsTableBody');
+        const productCountSpan = document.getElementById('productCount');
+
+        if (!products || products.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-muted py-4 text-center">No products found</td></tr>';
+            productCountSpan.textContent = '0';
+            return;
+        }
+
+        tbody.innerHTML = '';
+        products.forEach(product => {
+            const row = document.createElement('tr');
+            
+            // BOM Status Badge
+            const bomBadge = product.hasBOM
+                ? `<span class="badge bg-success text-success bg-opacity-10"><i class="fas fa-check-circle me-1"></i>BOM Set (${product.bomItemCount})</span>`
+                : `<span class="badge bg-danger text-danger bg-opacity-10"><i class="fas fa-times-circle me-1"></i>No BOM</span>`;
+            
+            // Manufacturing Cost
+            const mfgCost = product.hasBOM && product.totalBOMCost > 0
+                ? `<span class="fw-semibold text-success">₱${parseFloat(product.totalBOMCost).toFixed(2)}</span>`
+                : `<span class="text-muted">--</span>`;
+
+            row.innerHTML = `
+                <td class="fw-medium ps-4">${product.prodName}</td>
+                <td><span class="badge rounded-pill bg-info text-info bg-opacity-10">${product.category}</span></td>
+                <td><code>${product.productItem_Id}</code></td>
+                <td class="fw-semibold">₱${parseFloat(product.unitCost).toFixed(2)}</td>
+                <td>${bomBadge}</td>
+                <td>${mfgCost}</td>
+                <td><span class="badge rounded-pill bg-success text-success bg-opacity-10">Active</span></td>
+                <td class="d-print-none text-center">
+                    <button class="btn btn-sm btn-light border-0" data-bs-toggle="modal" data-bs-target="#editProductModal"
+                            onclick="loadProductData(${product.productItem_Id}, '${escapeHtml(product.prodName)}', '${product.category}', '${product.unit}', ${product.unitCost}, '${escapeHtml(product.description || '')}')" title="Edit">
+                        <i class="fas fa-edit text-primary"></i>
+                    </button>
+                    <button class="btn btn-sm btn-light border-0" data-bs-toggle="modal" data-bs-target="#viewProductModal"
+                            onclick="loadProductDetails(${product.productItem_Id}, '${escapeHtml(product.prodName)}', '${product.category}', '${product.unit}', ${product.unitCost}, '${escapeHtml(product.description || '')}')" title="View Details">
+                        <i class="fas fa-eye text-info"></i>
+                    </button>
+                    <button class="btn btn-sm btn-light border-0" onclick="viewBOM(${product.productItem_Id}, '${escapeHtml(product.prodName)}')" title="View BOM">
+                        <i class="fas fa-list-ul text-success"></i>
+                    </button>
+                    <button class="btn btn-sm btn-light border-0" onclick="quickCheckAvailability(${product.productItem_Id}, '${escapeHtml(product.prodName)}')" title="Check Production Readiness">
+                        <i class="fas fa-clipboard-check text-warning"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+
+        productCountSpan.textContent = products.length;
+    }
+
+    // Escape HTML to prevent XSS
+    function escapeHtml(text) {
+        if (!text) return '';
+        return text.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    // Filter products
+    function filterProducts() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const categoryFilter = document.getElementById('categoryFilter').value;
+        const bomStatusFilter = document.getElementById('bomStatusFilter').value;
+
+        const filtered = allProducts.filter(product => {
+            const matchesSearch = product.prodName.toLowerCase().includes(searchTerm);
+            const matchesCategory = !categoryFilter || product.category === categoryFilter;
+            
+            let matchesBOM = true;
+            if (bomStatusFilter === 'hasBOM') {
+                matchesBOM = product.hasBOM;
+            } else if (bomStatusFilter === 'noBOM') {
+                matchesBOM = !product.hasBOM;
+            }
+            
+            return matchesSearch && matchesCategory && matchesBOM;
+        });
+
+        displayProducts(filtered);
+    }
+
+    // Reset filters
+    function resetFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('categoryFilter').value = '';
+        document.getElementById('bomStatusFilter').value = '';
+        displayProducts(allProducts);
+    }
+
+    // Add event listeners to filter inputs
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+            searchInput.addEventListener('keyup', filterProducts);
+        }
+        const categoryFilter = document.getElementById('categoryFilter');
+        if (categoryFilter) {
+            categoryFilter.addEventListener('change', filterProducts);
+        }
+        const bomStatusFilter = document.getElementById('bomStatusFilter');
+        if (bomStatusFilter) {
+            bomStatusFilter.addEventListener('change', filterProducts);
+        }
+    });
+
+    function loadProductData(id, prodName, category, unit, unitCost, description, brand, specifications, supplier) {
+        document.getElementById('productId').value = id;
+        document.getElementById('editProdName').value = prodName;
+        document.getElementById('editCategory').value = category;
+        document.getElementById('editUnit').value = unit;
+        document.getElementById('editUnitCost').value = unitCost;
+        document.getElementById('editDescription').value = description || '';
+        document.getElementById('editBrand').value = brand || '';
+        document.getElementById('editSpecifications').value = specifications || '';
+        document.getElementById('editSupplier').value = supplier || '';
+        document.getElementById('editForm').action = '@Url.Action("EditProduct", "Inventory")/' + id;
+    }
+
+    function loadProductDetails(id, prodName, category, unit, unitCost, description, brand, specifications, supplier) {
+        document.getElementById('viewProdName').textContent = prodName;
+        document.getElementById('viewProductId').textContent = id;
+        document.getElementById('viewCategory').textContent = category;
+        document.getElementById('viewUnit').textContent = unit;
+        document.getElementById('viewUnitCost').textContent = '₱' + parseFloat(unitCost).toFixed(2);
+        document.getElementById('viewDescription').textContent = description || 'No description available';
+        document.getElementById('viewBrand').textContent = brand || '-';
+        document.getElementById('viewSpecifications').textContent = specifications || '-';
+        document.getElementById('viewSupplier').textContent = supplier || '-';
+    }
+
+    // ====================
+    // PHASE 2: BOM MANAGEMENT
+    // ====================
+
+    // View BOM for a product
+    async function viewBOM(productId, productName) {
+        currentProductId = productId;
+        document.getElementById('bomProductName').textContent = productName;
+        
+        // Show modal and loading state
+        const bomModal = new bootstrap.Modal(document.getElementById('bomModal'));
+        bomModal.show();
+        
+        document.getElementById('bomLoading').classList.remove('d-none');
+        document.getElementById('bomEmpty').classList.add('d-none');
+        document.getElementById('bomContent').classList.add('d-none');
+
+        try {
+            const response = await fetch(`/Manufacturer/GetBOMByProduct?productItemId=${productId}`);
+            const result = await response.json();
+
+            document.getElementById('bomLoading').classList.add('d-none');
+
+            if (result.success && result.data.bomItems && result.data.bomItems.length > 0) {
+                displayBOMData(result.data);
+                document.getElementById('bomContent').classList.remove('d-none');
+            } else {
+                document.getElementById('bomEmpty').classList.remove('d-none');
+            }
+        } catch (error) {
+            console.error('Error loading BOM:', error);
+            document.getElementById('bomLoading').classList.add('d-none');
+            document.getElementById('bomEmpty').classList.remove('d-none');
+        }
+    }
+
+    function displayBOMData(data) {
+        const tbody = document.getElementById('bomItemsTable');
+        tbody.innerHTML = '';
+
+        data.bomItems.forEach(item => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="fw-medium">${item.rawMaterialName}</td>
+                <td><span class="badge bg-secondary text-secondary bg-opacity-10">${item.category || 'N/A'}</span></td>
+                <td class="fw-semibold text-end">${item.quantityRequired}</td>
+                <td><span class="badge bg-info text-info bg-opacity-10">${item.unit}</span></td>
+                <td class="text-end">₱${parseFloat(item.unitCost).toFixed(2)}</td>
+                <td class="fw-bold text-success text-end">₱${parseFloat(item.totalCost).toFixed(2)}</td>
+                <td class="text-center">
+                    <span class="badge bg-success text-success bg-opacity-10">
+                        <i class="fas fa-check me-1"></i>Available
+                    </span>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+
+        document.getElementById('totalBOMCost').textContent = parseFloat(data.totalBOMCost).toFixed(2);
+        document.getElementById('bomItemCount').textContent = data.bomItems.length;
+    }
+
+    function showAddBOMForm() {
+        document.getElementById('bomEmpty').classList.add('d-none');
+        document.getElementById('bomContent').classList.remove('d-none');
+        document.getElementById('addBOMSection').style.display = 'block';
+    }
+
+    function toggleAddBOMForm() {
+        const section = document.getElementById('addBOMSection');
+        const btn = document.getElementById('toggleAddBOMBtn');
+        
+        if (section.style.display === 'none') {
+            section.style.display = 'block';
+            btn.innerHTML = '<i class="fas fa-minus me-1"></i> Cancel';
+            btn.classList.remove('btn-outline-primary');
+            btn.classList.add('btn-outline-secondary');
+        } else {
+            section.style.display = 'none';
+            btn.innerHTML = '<i class="fas fa-plus me-1"></i> Add Material';
+            btn.classList.remove('btn-outline-secondary');
+            btn.classList.add('btn-outline-primary');
+        }
+    }
+
+    async function addBOMItem() {
+        const rawMaterialId = document.getElementById('bomRawMaterialId').value;
+        const quantityRequired = document.getElementById('bomQuantityRequired').value;
+        const unit = document.getElementById('bomUnit').value;
+        const notes = document.getElementById('bomNotes').value;
+
+        if (!rawMaterialId || !quantityRequired || !unit) {
+            alert('Please fill in all required fields');
+            return;
+        }
+
+        try {
+            const response = await fetch('/Manufacturer/CreateBOM', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ProductItem_Id: currentProductId,
+                    RawMaterial_Id: parseInt(rawMaterialId),
+                    QuantityRequired: parseFloat(quantityRequired),
+                    Unit: unit,
+                    Notes: notes
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                alert('✅ BOM item added successfully!');
+                
+                // Clear form
+                document.getElementById('bomRawMaterialId').value = '';
+                document.getElementById('bomQuantityRequired').value = '';
+                document.getElementById('bomUnit').value = '';
+                document.getElementById('bomNotes').value = '';
+                
+                // Reload BOM
+                const productName = document.getElementById('bomProductName').textContent;
+                viewBOM(currentProductId, productName);
+                
+                // Reload products to update counts
+                loadProducts();
+            } else {
+                alert('❌ Error: ' + result.message);
+            }
+        } catch (error) {
+            console.error('Error adding BOM item:', error);
+            alert('❌ Error adding BOM item. Please try again.');
+        }
+    }
+
+    // ====================
+    // PHASE 1: MATERIAL AVAILABILITY CHECK
+    // ====================
+
+    async function quickCheckAvailability(productId, productName) {
+        currentProductId = productId;
+        
+        // Show modal
+        const availModal = new bootstrap.Modal(document.getElementById('availabilityModal'));
+        availModal.show();
+        
+        document.getElementById('availabilityLoading').classList.remove('d-none');
+        document.getElementById('availabilityContent').classList.add('d-none');
+        document.getElementById('productionQuantity').value = 1;
+
+        await performAvailabilityCheck(productId, 1);
+    }
+
+    async function checkMaterialAvailability() {
+        const quantity = document.getElementById('productionQuantity')?.value || 1;
+        
+        // Close BOM modal
+        const bomModal = bootstrap.Modal.getInstance(document.getElementById('bomModal'));
+        if (bomModal) bomModal.hide();
+        
+        // Show availability modal
+        setTimeout(() => quickCheckAvailability(currentProductId, document.getElementById('bomProductName').textContent), 300);
+    }
+
+    async function recheckAvailability() {
+        const quantity = document.getElementById('productionQuantity').value;
+        document.getElementById('availabilityLoading').classList.remove('d-none');
+        document.getElementById('availabilityContent').classList.add('d-none');
+        await performAvailabilityCheck(currentProductId, quantity);
+    }
+
+    async function performAvailabilityCheck(productId, quantity) {
+        try {
+            const response = await fetch(`/Manufacturer/CheckMaterialAvailability?productItemId=${productId}&quantity=${quantity}`);
+            const result = await response.json();
+
+            document.getElementById('availabilityLoading').classList.add('d-none');
+            document.getElementById('availabilityContent').classList.remove('d-none');
+
+            if (result.success) {
+                displayAvailabilityResults(result);
+            } else {
+                document.getElementById('availabilityStatus').className = 'alert alert-warning';
+                document.getElementById('availabilityStatus').innerHTML = `
+                    <i class="fas fa-exclamation-triangle me-2"></i>${result.message}
+                `;
+            }
+        } catch (error) {
+            console.error('Error checking availability:', error);
+            document.getElementById('availabilityLoading').classList.add('d-none');
+            document.getElementById('availabilityContent').classList.remove('d-none');
+            document.getElementById('availabilityStatus').className = 'alert alert-danger';
+            document.getElementById('availabilityStatus').innerHTML = `
+                <i class="fas fa-times-circle me-2"></i>Error checking material availability
+            `;
+        }
+    }
+
+    function displayAvailabilityResults(result) {
+        const statusDiv = document.getElementById('availabilityStatus');
+        const table = document.getElementById('availabilityTable');
+        const recommendation = document.getElementById('availabilityRecommendation');
+
+        // Overall Status
+        if (result.canProduce) {
+            statusDiv.className = 'alert alert-success';
+            statusDiv.innerHTML = `
+                <h5 class="mb-0">
+                    <i class="fas fa-check-circle me-2"></i>✅ Production Ready!
+                </h5>
+                <p class="mb-0 mt-2">All materials are available to produce ${result.data.requestedQuantity} unit(s)</p>
+            `;
+        } else {
+            statusDiv.className = 'alert alert-danger';
+            statusDiv.innerHTML = `
+                <h5 class="mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>❌ Material Shortage
+                </h5>
+                <p class="mb-0 mt-2">Insufficient materials to complete production</p>
+            `;
+        }
+
+        // Material Breakdown
+        table.innerHTML = '';
+        if (result.data.materialBreakdown) {
+            result.data.materialBreakdown.forEach(item => {
+                const isShortage = item.shortage > 0;
+                const statusBadge = isShortage
+                    ? `<span class="badge bg-danger text-danger bg-opacity-10"><i class="fas fa-times me-1"></i>Short</span>`
+                    : `<span class="badge bg-success text-success bg-opacity-10"><i class="fas fa-check me-1"></i>OK</span>`;
+
+                const row = document.createElement('tr');
+                row.className = isShortage ? 'table-danger' : '';
+                row.innerHTML = `
+                    <td class="fw-medium">${item.materialName}</td>
+                    <td class="text-end">${item.required} ${item.unit}</td>
+                    <td class="text-end ${isShortage ? 'text-danger fw-bold' : ''}">${item.available} ${item.unit}</td>
+                    <td class="text-center">${statusBadge}</td>
+                `;
+                table.appendChild(row);
+            });
+        }
+
+        // Recommendation
+        recommendation.innerHTML = `<i class="fas fa-lightbulb me-2"></i>${result.data.recommendation || result.message}`;
+    }
+
+    // Sync products to inventory - creates inventory records for products without one
+    function syncProducts() {
+        const btn = event.target.closest('button');
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Syncing...';
+
+        fetch('@Url.Action("SyncProductsToInventory", "Inventory")', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(result => {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+
+            if (result.success) {
+                if (result.syncedCount > 0) {
+                    alert(`Successfully synced ${result.syncedCount} products to inventory. They can now be used in Stock In and Sales.`);
+                    loadProducts();
+                } else {
+                    alert('All products are already synced to inventory.');
+                }
+            } else {
+                alert('Error syncing products: ' + result.message);
+            }
+        })
+        .catch(error => {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+            console.error('Error syncing products:', error);
+            alert('Error syncing products. Please try again.');
+        });
+    }
+
+    function confirmDelete(id) {
+        if (confirm('Are you sure you want to delete this product?')) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '@Url.Action("DeleteProduct", "Inventory")/' + id;
+            
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'id';
+            input.value = id;
+            form.appendChild(input);
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+
+    function showErrorMessage(message) {
+        const tbody = document.getElementById('productsTableBody');
+        tbody.innerHTML = `<tr><td colspan="8" class="text-danger py-4 text-center">${message}</td></tr>`;
+    }
+</script>

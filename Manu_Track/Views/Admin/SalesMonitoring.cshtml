@@ -1,0 +1,232 @@
+﻿@{
+    ViewData["Title"] = "Sales Monitoring";
+    var todayRevenue = ViewBag.TodayRevenue ?? 0m;
+    var thisWeekOrders = ViewBag.ThisWeekOrders ?? 0;
+    var avgOrderValue = ViewBag.AvgOrderValue ?? 0m;
+    var allOrders = ViewBag.AllOrders as List<Manu_Track.Models.SaleTransaction> ?? new List<Manu_Track.Models.SaleTransaction>();
+}
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<div class="content-wrapper container py-5">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 fw-bold text-dark mb-1">Sales Monitoring</h1>
+            <p class="text-muted small">Real-time performance metrics and product trends</p>
+        </div>
+        <div class="col-auto d-flex gap-2">
+            <button class="btn btn-outline-secondary btn-sm rounded-2" onclick="refreshSalesData()">
+                <i class="fas fa-sync-alt me-1" id="refreshIcon"></i> Refresh
+            </button>
+            <a href="/Admin/ExportSalesData" class="btn btn-outline-secondary btn-sm rounded-2">
+                <i class="fas fa-download me-1"></i> Export Report
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-5">
+        <div class="col-md-6 col-lg-3">
+            <div class="stats-card border p-3 shadow-sm">
+                <span class="label">Total Sales Today</span>
+                <div class="d-flex align-items-baseline gap-2">
+                    <h3 class="value" id="todayRevenueValue">₱@string.Format("{0:N0}", todayRevenue)</h3>
+                    <span class="trend" id="todayTrend"><i class="fas fa-spinner fa-spin"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="stats-card border p-3 shadow-sm">
+                <span class="label">Orders This Week</span>
+                <div class="d-flex align-items-baseline gap-2">
+                    <h3 class="value" id="thisWeekOrdersValue">@thisWeekOrders</h3>
+                    <span class="trend" id="ordersTrend"><i class="fas fa-spinner fa-spin"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="stats-card border p-3 shadow-sm">
+                <span class="label">Avg. Order Value</span>
+                <div class="d-flex align-items-baseline gap-2">
+                    <h3 class="value" id="avgOrderValue">₱@string.Format("{0:N0}", avgOrderValue)</h3>
+                    <span class="trend" id="avgTrend"><i class="fas fa-spinner fa-spin"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="stats-card border p-3 shadow-sm">
+                <span class="label">Total Orders</span>
+                <div class="d-flex align-items-baseline gap-2">
+                    <h3 class="value" id="totalOrdersValue">@allOrders.Count</h3>
+                    <span class="text-muted tiny">Last 30 days</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card rounded-3 border-0 shadow-sm">
+        <div class="card-header border-bottom bg-white py-3">
+            <h6 class="fw-bold mb-0">Recent Sales Transactions</h6>
+        </div>
+        <div class="table-responsive">
+            <table class="table-hover mb-0 table align-middle">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">Transaction #</th>
+                        <th>Customer</th>
+                        <th>Items</th>
+                        <th>Total Amount</th>
+                        <th style="width: 25%;">Date</th>
+                        <th class="pe-4 text-end">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (allOrders.Count > 0)
+                    {
+                        @foreach (var txn in allOrders.Take(10))
+                        {
+                            var itemCount = txn.SaleItems?.Count ?? 0;
+                            var statusClass = txn.Status == "Completed" ? "bg-success" : 
+                                             txn.Status == "Refunded" ? "bg-warning" : "bg-secondary";
+                            <tr>
+                                <td class="fw-medium ps-4">@txn.TransactionNumber</td>
+                                <td>@txn.CustomerName</td>
+                                <td><span class="badge bg-info">@itemCount items</span></td>
+                                <td>₱@txn.TotalAmount.ToString("N2")</td>
+                                <td>@txn.TransactionDate.ToString("MMM dd, yyyy HH:mm")</td>
+                                <td class="pe-4 text-end">
+                                    <span class="badge @statusClass">
+                                        @txn.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <p class="text-muted mb-0">No sales transactions found.</p>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    body {
+        background-color: #f8f9fa;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .stats-card {
+        background: white;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+
+    .stats-card:hover {
+        border-color: #0d6efd !important;
+    }
+
+    .label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .value {
+        font-weight: 700;
+        color: #212529;
+        margin-bottom: 0;
+    }
+
+    .trend {
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 4px;
+    }
+
+    .trend.positive {
+        background-color: #d1fae5;
+        color: #059669;
+    }
+
+    .trend.negative {
+        background-color: #fee2e2;
+        color: #dc2626;
+    }
+
+    .tiny {
+        font-size: 0.75rem;
+    }
+
+    /* Table Styling */
+    .table thead th {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+        color: #6c757d;
+        border-top: none;
+    }
+
+    .table td {
+        font-size: 0.9rem;
+        color: #495057;
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', loadTrends);
+
+    function loadTrends() {
+        fetch('/Admin/GetSalesDataWithTrends')
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    const data = result.data;
+                    updateTrend('todayTrend', data.todayTrend);
+                    updateTrend('ordersTrend', data.ordersTrend);
+                    updateTrend('avgTrend', data.avgTrend);
+                }
+            });
+    }
+
+    function updateTrend(elementId, value) {
+        const element = document.getElementById(elementId);
+        const isPositive = value >= 0;
+        element.className = `trend ${isPositive ? 'positive' : 'negative'}`;
+        element.innerHTML = `<i class="fas fa-caret-${isPositive ? 'up' : 'down'}"></i> ${Math.abs(value)}%`;
+    }
+
+    function refreshSalesData() {
+        const icon = document.getElementById('refreshIcon');
+        icon.classList.add('fa-spin');
+
+        fetch('/Admin/GetSalesDataWithTrends')
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    const data = result.data;
+                    document.getElementById('todayRevenueValue').textContent = '₱' + data.todayRevenue.toLocaleString();
+                    document.getElementById('thisWeekOrdersValue').textContent = data.thisWeekOrders;
+                    document.getElementById('avgOrderValue').textContent = '₱' + Math.round(data.avgOrderValue).toLocaleString();
+                    document.getElementById('totalOrdersValue').textContent = data.totalOrders;
+                    updateTrend('todayTrend', data.todayTrend);
+                    updateTrend('ordersTrend', data.ordersTrend);
+                    updateTrend('avgTrend', data.avgTrend);
+                }
+            })
+            .finally(() => icon.classList.remove('fa-spin'));
+    }
+</script>

@@ -1,0 +1,464 @@
+﻿@{
+    var userRole = Context.Session.GetString("UserRole") ?? "Guest";
+    var userName = Context.Session.GetString("UserFullName") ?? "User";
+    var initials = userName.Length > 0 ? userName.Substring(0, 1).ToUpper() : "?";
+}
+
+<button class="hamburger-btn" id="hamburgerBtn" type="button">
+    <i class="bi bi-list"></i>
+</button>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="modal fade" id="logoutModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-body p-4 text-center">
+                <div class="text-danger mb-3">
+                    <i class="bi bi-box-arrow-left fs-1"></i>
+                </div>
+                <h5 class="fw-bold">Sign Out?</h5>
+                <p class="text-muted small">Are you sure you want to end your session?</p>
+                <div class="d-grid mt-4 gap-2">
+                    <form method="post" action="/Account/Logout" id="logoutForm">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger w-100 fw-semibold">Logout</button>
+                    </form>
+                    <button type="button" class="btn btn-light w-100" data-bs-dismiss="modal">Stay</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<nav class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <a href="" class="brand-link">
+            <img src="/img/manutrack-logo.png" alt="ManuTrack Logo" class="brand-logo">
+        </a>
+    </div>
+
+    <div class="sidebar-content">
+        <ul class="sidebar-menu">
+            @if (userRole.Equals("SuperAdmin", StringComparison.OrdinalIgnoreCase))
+            {
+                <li class="menu-label">Administration</li>
+                @MenuItem("SuperAdmin", "Dashboard", "bi-grid-1x2", "Overview")
+                @MenuItem("SuperAdmin", "UserManagement", "bi-people", "Users")
+
+                <li class="menu-label sub-label">Monitoring & Overview</li>
+                @MenuItem("SuperAdmin", "ProductionMonitoring", "bi-activity", "Production Monitoring")
+                @MenuItem("SuperAdmin", "SalesMonitoring", "bi-cash-coin", "Sales Monitoring")
+                @MenuItem("SuperAdmin", "InventoryMonitoring", "bi-box-seam", "Inventory Monitoring")
+                @MenuItem("SuperAdmin", "StockMonitoring", "bi-graph-up", "Stock Monitoring")
+
+                <li class="menu-label sub-label">Roles & Access</li>
+                @MenuItem("SuperAdmin", "RoleList", "bi-shield-shaded", "Role List")
+                @MenuItem("SuperAdmin", "Permissions", "bi-key", "Permissions")
+                @MenuItem("SuperAdmin", "AssignAccess", "bi-link-45deg", "Assign Access")
+                @MenuItem("SuperAdmin", "ActivityLogs", "bi-clock-history", "Activity Logs")
+                @MenuItem("SuperAdmin", "ArchiveHistory", "bi-archive", "Archive History")
+
+                <li class="menu-label">System</li>
+                @MenuItem("SuperAdmin", "SystemSettings", "bi-sliders", "Settings")
+                @MenuItem("SuperAdmin", "SystemReportsAnalytics", "bi-bar-chart-line", "Analytics")
+            }
+            else if (userRole.Equals("Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                <li class="menu-label">Admin Control</li>
+                @MenuItem("Admin", "Dashboard", "bi-speedometer2", "Dashboard")
+
+                <li class="menu-label sub-label">Monitoring & Overview</li>
+                @MenuItem("Admin", "ProductionMonitoring", "bi-activity", "Production Monitoring")
+                @MenuItem("Admin", "SalesMonitoring", "bi-cash-coin", "Sales Monitoring")
+                @MenuItem("Admin", "InventoryMonitoring", "bi-box-seam", "Inventory Monitoring")
+                @MenuItem("Admin", "StockMonitoring", "bi-graph-up", "Stock Monitoring")
+
+                <li class="menu-label sub-label">Management</li>
+                @MenuItem("Admin", "SalesManagement", "bi-shop", "Sales Management")
+                @MenuItem("Admin", "ProductManagement", "bi-box", "Product Management")
+                @MenuItem("Admin", "StaffManagement", "bi-person-badge", "Staff Management")
+
+                <li class="menu-label sub-label">Reporting & Analytics</li>
+                @MenuItem("Admin", "Reports", "bi-clipboard-data", "Reports")
+
+                <li class="menu-label sub-label">History</li>
+                @MenuItem("Admin", "ArchiveHistory", "bi-archive", "Archive History")
+
+                <li class="menu-label sub-label">System</li>
+                @MenuItem("Admin", "Notifications", "bi-bell", "Notifications")
+                @MenuItem("Admin", "AuditLogs", "bi-clock-history", "Audit Logs")
+            }
+            else if (userRole.Equals("Sales", StringComparison.OrdinalIgnoreCase))
+            {
+                <li class="menu-label">Sales Department</li>
+                @MenuItem("Sales", "Dashboard", "bi-graph-up", "Dashboard")
+
+                <li class="menu-label sub-label">Sales Operations</li>
+                @MenuItem("Sales", "NewSale", "bi-cash-coin", "New Sale (POS)")
+                @MenuItem("Sales", "SalesTransactions", "bi-receipt-cutoff", "Transactions")
+
+                <li class="menu-label sub-label">Returns & Reports</li>
+                @MenuItem("Sales", "ReturnsRefunds", "bi-arrow-return-left", "Returns & Refunds")
+
+                <li class="menu-label sub-label">Additional</li>
+                @MenuItem("Sales", "ProductAvailability", "bi-boxes", "Availability")
+                @MenuItem("Sales", "InvoicesReceipts", "bi-file-invoice", "Invoices")
+                @MenuItem("Sales", "SalesReports", "bi-file-earmark-pdf", "Reports")
+            }
+            else if (userRole.Equals("Inventory", StringComparison.OrdinalIgnoreCase))
+            {
+                <li class="menu-label">Warehouse</li>
+                @MenuItem("Inventory", "Dashboard", "bi-grid-1x2", "Dashboard")
+
+                <li class="menu-label sub-label">Inventory Management</li>
+                @MenuItem("Inventory", "ProductManagement", "bi-box", "Product Management")
+                @MenuItem("Inventory", "RawMaterialsInventory", "bi-box-seam", "Raw Materials")
+                @MenuItem("Inventory", "FinishedGoods", "bi-bag-check", "Finished Goods")
+
+                <li class="menu-label sub-label">Stock Operations</li>
+                @MenuItem("Inventory", "StockInOut", "bi-arrow-up-right", "Stock In/Out")
+                @MenuItem("Inventory", "StockMovementHistory", "bi-arrow-left-right", "Movement History")
+                @MenuItem("Inventory", "Adjustment", "bi-arrow-repeat", "Stock Adjustment")
+
+                <li class="menu-label sub-label">Reports & Analytics</li>
+                @MenuItem("Inventory", "InventoryReports", "bi-bar-chart-line", "Inventory Reports")
+            }
+            else if (userRole.Equals("Manufacturer", StringComparison.OrdinalIgnoreCase))
+            {
+                <li class="menu-label">Manufacturing</li>
+                @MenuItem("Manufacturer", "Dashboard", "bi-speedometer2", "Dashboard")
+
+                <li class="menu-label sub-label">Production Planning</li>
+                @MenuItem("Manufacturer", "BOMManagement", "bi-diagram-3", "BOM Management")
+                @MenuItem("Manufacturer", "ProductionOrders", "bi-clipboard-check", "Production Orders")
+                @MenuItem("Manufacturer", "RawMaterials", "bi-box-seam", "Raw Materials")
+                @MenuItem("Manufacturer", "SupplierManagement", "bi-truck", "Supplier Management")
+
+                <li class="menu-label sub-label">Tracking & Monitoring</li>
+                @MenuItem("Manufacturer", "ProductionActivityLogs", "bi-clock-history", "Activity Logs")
+                @MenuItem("Manufacturer", "QualityCheck", "bi-shield-check", "Quality Control")
+                @MenuItem("Manufacturer", "ArchiveHistory", "bi-archive", "BOM Archive History")
+
+                <li class="menu-label sub-label">Reports & Analytics</li>
+                @MenuItem("Manufacturer", "Reports", "bi-file-earmark-bar-graph", "Production Reports")
+            }
+        </ul>
+    </div>
+
+    <div class="sidebar-footer">
+        <div class="user-card">
+            <div class="user-avatar">@initials</div>
+            <div class="user-info">
+                <span class="user-name">@userName</span>
+                <span class="user-role">@userRole</span>
+            </div>
+            <button class="btn-logout" data-bs-toggle="modal" data-bs-target="#logoutModal" title="Sign Out">
+                <i class="bi bi-box-arrow-left"></i>
+            </button>
+        </div>
+    </div>
+</nav>
+
+@functions {
+    public Microsoft.AspNetCore.Html.IHtmlContent MenuItem(string controller, string action, string icon, string label)
+    {
+        var url = $"/{controller}/{action}";
+        var currentPath = Context.Request.Path.Value ?? "";
+        bool isActive = currentPath.Equals(url, StringComparison.OrdinalIgnoreCase);
+        var activeClass = isActive ? "active" : "";
+
+        return new Microsoft.AspNetCore.Html.HtmlString($@"
+            <li class='menu-item'>
+                <a href='{url}' class='menu-link {activeClass}'>
+                    <i class='bi {icon}'></i>
+                    <span>{label}</span>
+                </a>
+            </li>");
+    }
+}
+
+<style>
+    :root {
+        --side-bg: #ffffff;
+        --side-border: #f1f5f9;
+        --side-accent: #3b82f6;
+        --side-text: #64748b;
+        --side-text-dark: #1e293b;
+        --side-hover: #f8fafc;
+        --sidebar-width: 260px;
+    }
+
+    /* --- SIDEBAR BASE --- */
+    .sidebar {
+        position: fixed;
+        width: var(--sidebar-width);
+        height: 100vh;
+        background: var(--side-bg);
+        border-right: 1px solid var(--side-border);
+        display: flex;
+        flex-direction: column;
+        z-index: 1050;
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* --- HEADER --- */
+    .sidebar-header {
+        padding: 24px 20px;
+        display: flex;
+        align-items: center;
+        min-height: 85px;
+    }
+
+    .brand-link {
+        display: flex;
+        align-items: center;
+        text-decoration: none;
+        width: 100%;
+    }
+
+    .brand-logo {
+        height: 80px;
+        width: 200px;
+        object-fit: contain;
+    }
+
+    /* --- MENU CONTENT --- */
+    .sidebar-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 12px 20px;
+    }
+
+    .sidebar-menu {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .menu-label {
+        font-size: 0.65rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #94a3b8;
+        padding: 24px 12px 8px;
+        letter-spacing: 0.08em;
+    }
+
+    .sub-label {
+        padding-top: 16px;
+        color: var(--side-accent);
+        opacity: 0.8;
+    }
+
+    .menu-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        color: var(--side-text);
+        text-decoration: none;
+        border-radius: 8px;
+        font-weight: 500;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+        margin-bottom: 2px;
+    }
+
+        .menu-link i {
+            font-size: 1.15rem;
+            min-width: 24px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .menu-link:hover {
+            background: var(--side-hover);
+            color: var(--side-accent);
+        }
+
+        .menu-link.active {
+            background: #eff6ff !important;
+            color: var(--side-accent) !important;
+            font-weight: 600;
+        }
+
+    /* --- FOOTER & USER CARD --- */
+    .sidebar-footer {
+        padding: 16px;
+        border-top: 1px solid var(--side-border);
+    }
+
+    .user-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px;
+        background: var(--side-hover);
+        border-radius: 12px;
+    }
+
+    .user-avatar {
+        width: 36px;
+        height: 36px;
+        background: var(--side-accent);
+        color: white;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        flex-shrink: 0;
+    }
+
+    .user-info {
+        flex: 1;
+        overflow: hidden;
+    }
+
+    .user-name {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--side-text-dark);
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .user-role {
+        font-size: 0.75rem;
+        color: var(--side-text);
+        display: block;
+    }
+
+    /* --- NEW LOGOUT BUTTON STYLE --- */
+    .btn-logout {
+        background: none;
+        border: none;
+        color: var(--side-text);
+        padding: 8px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+
+        .btn-logout:hover {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+    /* --- MOBILE RESPONSIVENESS --- */
+    .hamburger-btn {
+        position: fixed;
+        top: 15px;
+        left: 15px;
+        z-index: 1100;
+        background: var(--side-accent);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        width: 40px;
+        height: 40px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .sidebar-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.5);
+        backdrop-filter: blur(2px);
+        z-index: 1040;
+    }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+    @@media (max-width: 767px) {
+        .sidebar {
+            transform: translateX(-100%);
+        }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+        .hamburger-btn {
+            display: flex;
+        }
+    }
+
+    @@media (min-width: 768px) {
+        .sidebar {
+            transform: translateX(0);
+        }
+    }
+
+    /* --- DARK MODE --- */
+    @@media (prefers-color-scheme: dark) {
+        :root {
+            --side-bg: #0f172a;
+            --side-border: #1e293b;
+            --side-accent: #60a5fa;
+            --side-text: #94a3b8;
+            --side-text-dark: #f1f5f9;
+            --side-hover: #1e293b;
+        }
+
+        .menu-link.active {
+            background: rgba(96, 165, 250, 0.1) !important;
+        }
+
+        .user-card {
+            background: #1e293b;
+        }
+
+        .brand-logo {
+            filter: brightness(0) invert(1);
+        }
+
+        .btn-logout:hover {
+            background: rgba(220, 38, 38, 0.2);
+            color: #ef4444;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const sidebar = document.getElementById('sidebar');
+        const hamburgerBtn = document.getElementById('hamburgerBtn');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        function toggleSidebar() {
+            if (sidebar) sidebar.classList.toggle('open');
+            if (overlay) overlay.classList.toggle('active');
+
+            const icon = hamburgerBtn.querySelector('i');
+            if (icon.classList.contains('bi-list')) {
+                icon.classList.replace('bi-list', 'bi-x');
+            } else {
+                icon.classList.replace('bi-x', 'bi-list');
+            }
+        }
+
+        if(hamburgerBtn) hamburgerBtn.addEventListener('click', toggleSidebar);
+        if(overlay) overlay.addEventListener('click', toggleSidebar);
+
+        document.querySelectorAll('.menu-link').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth < 768 && sidebar.classList.contains('open')) {
+                    toggleSidebar();
+                }
+            });
+        });
+    });
+</script>

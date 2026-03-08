@@ -1,0 +1,465 @@
+﻿@{
+    ViewData["Title"] = "Manufacturer Dashboard";
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="dashboard-wrapper vh-100 d-flex flex-column overflow-hidden">
+    <header class="d-flex justify-content-between align-items-end mb-3 flex-shrink-0">
+        <div>
+            <span class="text-uppercase text-muted x-small fw-semibold tracking-wider">Overview</span>
+            <h1 class="h4 fw-bold m-0">Production Control</h1>
+        </div>
+        <div class="d-flex gap-2">
+            <div class="status-pill shadow-sm">
+                <span class="dot pulse-green"></span>
+                Systems Nominal
+            </div>
+            <div class="status-pill border bg-white shadow-sm">
+                <i class="far fa-calendar-alt text-muted me-2"></i>
+                @DateTime.Now.ToString("dd MMM yyyy")
+            </div>
+        </div>
+    </header>
+
+    <div class="row g-3 mb-3 flex-shrink-0">
+        <div class="col-md-3">
+            <div class="metric-card shadow-sm">
+                <label>Active Lines</label>
+                <div class="d-flex align-items-baseline gap-2">
+                    <span class="value">38</span>
+                    <span class="trend neutral">Running</span>
+                </div>
+                <div class="icon-bg"><i class="fas fa-industry"></i></div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card shadow-sm">
+                <label>Daily Output</label>
+                <div class="d-flex align-items-baseline gap-2">
+                    <span class="value">1,240</span>
+                    <span class="trend up"><i class="fas fa-caret-up"></i> 12%</span>
+                </div>
+                <div class="icon-bg"><i class="fas fa-microchip"></i></div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card shadow-sm">
+                <label>Pending Orders</label>
+                <div class="d-flex align-items-baseline gap-2">
+                    <span class="value">14</span>
+                    <span class="trend warning">Needs Review</span>
+                </div>
+                <div class="icon-bg"><i class="fas fa-clock"></i></div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card alert-border shadow-sm">
+                <label>Inventory Alerts</label>
+                <div class="d-flex align-items-baseline gap-2">
+                    <span class="value text-danger">03</span>
+                    <span class="trend danger">Critical</span>
+                </div>
+                <div class="icon-bg text-danger-soft"><i class="fas fa-exclamation-circle"></i></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 flex-grow-1 mb-3 min-h-0">
+        <div class="col-lg-8 h-100">
+            <div class="viz-card d-flex flex-column h-100 shadow-sm">
+                <div class="viz-header px-3 py-2">
+                    <h6 class="fw-bold small m-0">Efficiency Trends</h6>
+                    <select class="form-select-clean">
+                        <option>Last 7 Days</option>
+                        <option>Last 30 Days</option>
+                    </select>
+                </div>
+                <div class="chart-wrapper flex-grow-1 p-3">
+                    <canvas id="productionChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 h-100">
+            <div class="viz-card d-flex flex-column h-100 shadow-sm">
+                <div class="viz-header px-3 py-2">
+                    <h6 class="fw-bold small m-0">Order Distribution</h6>
+                </div>
+                <div class="flex-grow-1 d-flex flex-column justify-content-between p-3">
+                    <div class="distribution-list">
+                        @{
+                            var stats = new[] {
+                                                new { Label = "Planned", Val = 45, Color = "#94a3b8" },
+                                                new { Label = "In Progress", Val = 30, Color = "#2563eb" },
+                                                new { Label = "Dispatched", Val = 25, Color = "#10b981" }
+                                                };
+                        }
+                        @foreach (var status in stats)
+                        {
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="x-small text-muted fw-medium">@status.Label</span>
+                                    <span class="x-small fw-bold">@status.Val%</span>
+                                </div>
+                                <div class="progress-custom">
+                                    <div class="progress-fill" style="width: @status.Val%; background-color: @status.Color;"></div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="notice-box">
+                        <i class="fas fa-lightbulb text-primary"></i>
+                        <span>Line 2 maintenance scheduled for 14:00 today. Expect minor latency.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --bg-main: #f8fafc;
+        --border-color: #e2e8f0;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+        --accent: #2563eb;
+    }
+
+    html, body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background-color: var(--bg-main);
+        font-family: 'Inter', sans-serif;
+        color: var(--text-main);
+    }
+
+    .dashboard-wrapper {
+        padding: 1.25rem;
+        max-width: 1600px;
+        margin: auto;
+    }
+
+    /* Small Utilities */
+    .x-small {
+        font-size: 0.75rem;
+    }
+
+    .min-h-0 {
+        min-height: 0;
+    }
+
+    /* Status Pills */
+    .status-pill {
+        display: flex;
+        align-items: center;
+        padding: 4px 12px;
+        border-radius: 50px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        background: white;
+        border: 1px solid var(--border-color);
+    }
+
+    .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 8px;
+    }
+
+    .pulse-green {
+        background: #10b981;
+        box-shadow: 0 0 0 rgba(16, 185, 129, 0.4);
+        animation: pulse 2s infinite;
+    }
+
+    /* Metric Cards */
+    .metric-card {
+        background: white;
+        padding: 1rem;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .alert-border {
+        border-left: 4px solid #ef4444;
+    }
+
+    .metric-card label {
+        display: block;
+        color: var(--text-muted);
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .metric-card .value {
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+
+    .metric-card .trend {
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 1px 6px;
+        border-radius: 4px;
+    }
+
+    .trend.up {
+        color: #10b981;
+        background: #ecfdf5;
+    }
+
+    .trend.warning {
+        color: #f59e0b;
+        background: #fffbeb;
+    }
+
+    .trend.danger {
+        color: #ef4444;
+        background: #fef2f2;
+    }
+
+    .trend.neutral {
+        color: var(--text-muted);
+        background: #f1f5f9;
+    }
+
+    .icon-bg {
+        position: absolute;
+        right: 1rem;
+        bottom: 0.75rem;
+        font-size: 1.1rem;
+        color: #f1f5f9;
+        z-index: 0;
+    }
+
+    /* Visualizer Cards */
+    .viz-card {
+        background: white;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+    }
+
+    .viz-header {
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background-color: #fafafa;
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+    }
+
+    .chart-wrapper {
+        position: relative;
+        width: 100%;
+        height: 100%;
+    }
+
+    /* Custom UI Elements */
+    .progress-custom {
+        height: 6px;
+        background: #f1f5f9;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        border-radius: 10px;
+    }
+
+    .form-select-clean {
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        padding: 2px 8px;
+        color: var(--text-muted);
+        outline: none;
+    }
+
+    .notice-box {
+        padding: 0.75rem;
+        background: #f0f7ff;
+        border-radius: 10px;
+        color: #1e40af;
+        font-size: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid #dbeafe;
+    }
+
+    @@keyframes pulse {
+        0% {
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+        }
+
+        70% {
+            box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('productionChart').getContext('2d');
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Units Produced',
+                    data: [850, 940, 890, 1100, 1240, 600, 400],
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.05)',
+                    borderWidth: 2.5,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: '#2563eb',
+                    pointBorderWidth: 2,
+                    pointRadius: 3,
+                    tension: 0.35,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: '#1e293b',
+                        titleFont: { family: 'Inter', size: 12 },
+                        bodyFont: { family: 'Inter', size: 12 }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        border: { display: false, dash: [4, 4] },
+                        grid: { color: '#f1f5f9' },
+                        ticks: {
+                            color: '#94a3b8',
+                            maxTicksLimit: 5,
+                            font: { family: 'Inter', size: 10 }
+                        }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            color: '#94a3b8',
+                            font: { family: 'Inter', size: 10 }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Load real dashboard data
+        loadDashboardMetrics();
+    });
+
+    async function loadDashboardMetrics() {
+        try {
+            const response = await fetch('/Manufacturer/GetDashboardMetrics');
+            const result = await response.json();
+
+            if (!result.success) {
+                console.error('Failed to load dashboard metrics:', result.message || 'Unknown error');
+                return;
+            }
+
+            const data = result.data;
+
+            // Update metric cards using more specific selectors
+            const metricCards = document.querySelectorAll('.metric-card');
+            if (metricCards.length >= 4) {
+                // Active Lines (using activeOrders as proxy)
+                metricCards[0].querySelector('.value').textContent = data.activeOrders || 0;
+                
+                // Daily Output (using todayCompleted)
+                metricCards[1].querySelector('.value').textContent = data.todayCompleted || 0;
+                
+                // Pending Orders
+                metricCards[2].querySelector('.value').textContent = data.pendingOrders || 0;
+                
+                // Inventory Alerts
+                metricCards[3].querySelector('.value').textContent = data.lowStockAlerts || 0;
+            }
+
+            // Update trends for pending orders
+            if (metricCards.length >= 3) {
+                const ordersTrend = metricCards[2].querySelector('.trend');
+                if (ordersTrend) {
+                    if (data.pendingOrders > 10) {
+                        ordersTrend.className = 'trend warning';
+                        ordersTrend.textContent = 'Needs Review';
+                    } else if (data.pendingOrders > 5) {
+                        ordersTrend.className = 'trend neutral';
+                        ordersTrend.textContent = 'Normal';
+                    } else {
+                        ordersTrend.className = 'trend up';
+                        ordersTrend.innerHTML = '<i class="fas fa-check"></i> Good';
+                    }
+                }
+            }
+
+            // Update chart with weekly production data
+            if (data.weeklyProduction && data.weeklyProduction.length > 0) {
+                const chart = Chart.getChart('productionChart');
+                if (chart) {
+                    chart.data.labels = data.weeklyProduction.map(d => d.day);
+                    chart.data.datasets[0].data = data.weeklyProduction.map(d => d.completed);
+                    chart.update();
+                }
+            }
+
+            // Update order distribution percentages
+            if (data.totalTasks > 0) {
+                const completedPercentage = Math.round((data.completedTasks / data.totalTasks) * 100);
+                const inProgressPercentage = Math.round((data.inProgressTasks / data.totalTasks) * 100);
+                const pendingPercentage = 100 - completedPercentage - inProgressPercentage;
+
+                // Update distribution bars if they exist
+                const distributionItems = document.querySelectorAll('.distribution-list .mb-3');
+                if (distributionItems.length >= 3) {
+                    // Assuming order: Planned, In Progress, Dispatched/Completed
+                    updateDistributionBar(distributionItems[0], pendingPercentage);
+                    updateDistributionBar(distributionItems[1], inProgressPercentage);
+                    updateDistributionBar(distributionItems[2], completedPercentage);
+                }
+            }
+
+            console.log('Dashboard metrics updated successfully');
+
+        } catch (error) {
+            console.error('Error loading dashboard metrics:', error);
+        }
+    }
+
+    function updateDistributionBar(element, percentage) {
+        const percentText = element.querySelector('.x-small.fw-bold');
+        const progressBar = element.querySelector('.progress-fill');
+        if (percentText) percentText.textContent = percentage + '%';
+        if (progressBar) progressBar.style.width = percentage + '%';
+    }
+
+    // Refresh metrics every 60 seconds
+    setInterval(loadDashboardMetrics, 60000);
+</script>

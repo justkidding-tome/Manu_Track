@@ -1,0 +1,188 @@
+﻿@using Manu_Track.Models
+@{
+    ViewData["Title"] = "Stock Monitoring";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var inventories = ViewBag.Inventories as List<Inventory> ?? new List<Inventory>();
+    var recentTransactions = ViewBag.RecentTransactions as List<StockTransaction> ?? new List<StockTransaction>();
+    var criticalItems = inventories.Where(i => i.CurrentQuantity <= i.MinimumQuantity).ToList();
+}
+
+<style>
+    /* Force the layout to fit exactly one screen height */
+    body {
+        overflow: hidden;
+    }
+
+    .dashboard-wrapper {
+        height: calc(100vh - 70px); /* Adjust based on navbar height */
+        display: flex;
+        flex-direction: column;
+        padding: 1.5rem;
+        gap: 1rem;
+    }
+
+    /* Internal scrolling for cards */
+    .scroll-area {
+        overflow-y: auto;
+        flex-grow: 1;
+    }
+
+    /* Updated Status Styling: Text-only, no background */
+    .status-text {
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+    }
+
+    .status-low {
+        color: #dc3545; /* Bootstrap Red */
+    }
+
+    .status-adequate {
+        color: #198754; /* Bootstrap Green */
+    }
+
+    .card {
+        border: none;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+
+    .table thead th {
+        position: sticky;
+        top: 0;
+        background: #f8f9fa;
+        z-index: 2;
+        border-top: none;
+    }
+
+    /* Soft red badge for sidebar alerts */
+    .bg-soft-danger {
+        background-color: #f8d7da;
+    }
+</style>
+
+<div class="dashboard-wrapper">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="h4 fw-bold text-dark mb-0">Stock Monitoring</h1>
+            <p class="text-muted small mb-0">Real-time inventory overview and alerts</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-primary px-3" onclick="refreshStock()">
+                <i class="fas fa-sync-alt me-2" id="refreshIcon"></i>Refresh
+            </button>
+            <a href="/Admin/ExportStockData" class="btn btn-sm btn-outline-secondary px-3">
+                <i class="fas fa-file-export me-2"></i>Export
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-3 flex-grow-1 overflow-hidden">
+        <div class="col-lg-8 h-100 d-flex flex-column">
+            <div class="card h-100">
+                <div class="card-header border-bottom bg-white py-3">
+                    <h6 class="fw-bold text-primary m-0">Current Inventory Levels</h6>
+                </div>
+                <div class="card-body scroll-area p-0">
+                    <div class="table-responsive">
+                        <table class="table-hover mb-0 table align-middle">
+                            <thead class="table-light small text-uppercase fw-bold">
+                                <tr>
+                                    <th class="ps-3">Product Name</th>
+                                    <th>Quantity</th>
+                                    <th>Min. Level</th>
+                                    <th>Status</th>
+                                    <th>Category</th>
+                                </tr>
+                            </thead>
+                            <tbody class="small">
+                                @if (inventories.Any())
+                                {
+                                    foreach (var item in inventories)
+                                    {
+                                        var isLow = item.CurrentQuantity <= item.MinimumQuantity;
+                                        <tr>
+                                            <td class="fw-bold ps-3">@(item.ProductItem?.ProdName ?? "N/A")</td>
+                                            <td><span class="fs-6">@item.CurrentQuantity</span> <small class="text-muted">units</small></td>
+                                            <td class="text-muted">@item.MinimumQuantity</td>
+                                            <td>
+                                                <span class="status-text @(isLow ? "status-low" : "status-adequate")">
+                                                    @(isLow ? "LOW STOCK" : "ADEQUATE")
+                                                </span>
+                                            </td>
+                                            <td><span class="badge bg-light text-dark border">@item.Category</span></td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="py-5 text-center">
+                                            <p class="text-muted mb-0">No inventory records found.</p>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 h-100 d-flex flex-column gap-3">
+            <div class="card" style="flex: 1; min-height: 0;">
+                <div class="card-header bg-white py-2">
+                    <h6 class="fw-bold text-danger small m-0">CRITICAL ALERTS (@criticalItems.Count)</h6>
+                </div>
+                <div class="card-body scroll-area p-0">
+                    <div class="list-group list-group-flush">
+                        @foreach (var critical in criticalItems)
+                        {
+                            <div class="list-group-item py-2">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="text-truncate" style="max-width: 70%;">
+                                        <div class="fw-bold small">@critical.ProductItem?.ProdName</div>
+                                        <div class="text-muted" style="font-size: 0.7rem;">Deficit: @(critical.MinimumQuantity - critical.CurrentQuantity) units</div>
+                                    </div>
+                                    <span class="badge text-danger" style="font-size: 0.6rem;">REORDER</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="flex: 1; min-height: 0;">
+                <div class="card-header bg-white py-2">
+                    <h6 class="fw-bold text-dark small m-0">RECENT TRANSACTIONS</h6>
+                </div>
+                <div class="card-body scroll-area p-0">
+                    <div class="list-group list-group-flush">
+                        @foreach (var trans in recentTransactions.Take(10))
+                        {
+                            var isIn = trans.TransactionType.ToLower() == "in";
+                            <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                                <div>
+                                    <div class="fw-bold small" style="font-size: 0.75rem;">@trans.Inventory?.ProductItem?.ProdName</div>
+                                    <div class="text-muted" style="font-size: 0.65rem;">@trans.TransactionDate.ToString("MMM dd, HH:mm")</div>
+                                </div>
+                                <span class="fw-bold @(isIn ? "text-success" : "text-primary") small">
+                                    @(isIn ? "+" : "-")@trans.Quantity
+                                </span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function refreshStock() {
+        const icon = document.getElementById('refreshIcon');
+        icon.classList.add('fa-spin');
+        setTimeout(() => window.location.reload(), 400);
+    }
+</script>

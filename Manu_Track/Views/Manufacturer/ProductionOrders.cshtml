@@ -1,0 +1,683 @@
+﻿@{
+    ViewData["Title"] = "Production Orders";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* Consistent UI Accents */
+    :root {
+        --accent-color: #4e73df;
+    }
+
+    .card-stats {
+        border-left: 4px solid var(--accent-color);
+        transition: transform 0.2s;
+    }
+
+        .card-stats:hover {
+            transform: translateY(-3px);
+        }
+
+    .progress-thin {
+        height: 8px;
+        border-radius: 10px;
+    }
+
+    /* Status Dot System for consistency */
+    .dot {
+        height: 10px;
+        width: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 5px;
+    }
+
+    .bg-pending {
+        background-color: #ffc107;
+    }
+
+    .bg-progress {
+        background-color: #0dcaf0;
+    }
+
+    .bg-complete {
+        background-color: #198754;
+    }
+
+    .task-list-item {
+        border: 1px solid #eee;
+        border-left: 4px solid #dee2e6;
+        padding: 12px;
+        margin-bottom: 10px;
+        border-radius: 4px;
+    }
+
+        .task-list-item.active {
+            border-left-color: var(--accent-color);
+            background-color: #f8faff;
+        }
+
+        .task-list-item.done {
+            border-left-color: #198754;
+            opacity: 0.8;
+        }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-0">Production Orders</h4>
+            <small class="text-muted">Manufacturing Dashboard & Queue</small>
+        </div>
+        <button class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#orderModal">
+            <i class="fas fa-plus me-2"></i>New Order
+        </button>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card card-stats h-100 border-0 py-2 shadow-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="font-weight-bold text-primary text-uppercase mb-1 text-xs">Active</div>
+                            <div class="h5 font-weight-bold mb-0 text-gray-800" id="statActive">--</div>
+                        </div>
+                        <div class="text-light col-auto"><i class="fas fa-sync fa-2x"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-stats h-100 border-0 py-2 shadow-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="font-weight-bold text-warning text-uppercase mb-1 text-xs">Pending (Design)</div>
+                            <div class="h5 font-weight-bold mb-0 text-gray-800" id="statPending">--</div>
+                        </div>
+                        <div class="text-light col-auto"><i class="fas fa-clock fa-2x"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-stats h-100 border-0 py-2 shadow-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="font-weight-bold text-success text-uppercase mb-1 text-xs">Completed</div>
+                            <div class="h5 font-weight-bold mb-0 text-gray-800" id="statCompleted">--</div>
+                        </div>
+                        <div class="text-light col-auto"><i class="fas fa-check fa-2x"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-stats h-100 border-0 py-2 shadow-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="font-weight-bold text-info text-uppercase mb-1 text-xs">Monthly Total</div>
+                            <div class="h5 font-weight-bold mb-0 text-gray-800" id="statMonthly">--</div>
+                        </div>
+                        <div class="text-light col-auto"><i class="fas fa-chart-line fa-2x"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center bg-white py-3">
+            <h6 class="font-weight-bold text-primary m-0">Orders Queue</h6>
+            <div class="input-group input-group-sm" style="width: 220px;">
+                <input type="text" class="form-control" id="searchInput" placeholder="Search orders...">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table-hover mb-0 table align-middle">
+                <thead class="bg-light text-muted small">
+                    <tr>
+                        <th class="border-0 ps-4">ORDER ID</th>
+                        <th class="border-0">PRODUCT</th>
+                        <th class="border-0">QUANTITY</th>
+                        <th class="border-0">DUE DATE</th>
+                        <th class="border-0">PRIORITY</th>
+                        <th class="border-0">PROGRESS</th>
+                        <th class="border-0 pe-4 text-end">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersTableBody">
+                    <tr>
+                        <td colspan="7" class="text-muted py-4 text-center">
+                            <div class="spinner-border spinner-border-sm me-2"></div>Loading orders...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create Order Modal -->
+<div class="modal fade" id="orderModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create Production Order</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">Select Product</label>
+                        <select class="form-select" id="createProductSelect">
+                            <option value="">-- Select Product --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Quantity</label>
+                        <input type="number" class="form-control" id="createQuantity" placeholder="0" min="1">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Due Date</label>
+                        <input type="date" class="form-control" id="createDueDate">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Priority</label>
+                        <select class="form-select" id="createPriority">
+                            <option value="Low">Low</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="High">High</option>
+                            <option value="Urgent">Urgent</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">Notes <span class="text-muted fw-normal">(optional)</span></label>
+                        <textarea class="form-control" id="createNotes" rows="2" placeholder="Any additional notes..."></textarea>
+                    </div>
+                </div>
+                <div id="createOrderError" class="alert alert-danger d-none mt-3"></div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-primary px-4" id="saveOrderBtn">
+                    <span id="saveOrderSpinner" class="spinner-border spinner-border-sm d-none me-1"></span>
+                    Save Order
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Order Details Modal -->
+<div class="modal fade" id="detailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="detailOrderTitle">Order Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4" id="detailsModalBody">
+                <div class="py-4 text-center">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="text-muted mt-2">Loading details...</p>
+                </div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-sm btn-primary" id="advanceStatusBtn" disabled>
+                    <i class="fas fa-arrow-right me-1"></i>Update Status
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Update Status Modal -->
+<div class="modal fade" id="statusModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Update Production Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-3">Order: <strong id="statusOrderNumber"></strong></p>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">New Status</label>
+                    <select class="form-select" id="newStatusSelect">
+                        <option value="Design">Design</option>
+                        <option value="RawMaterial">Raw Material</option>
+                        <option value="Assembly">Assembly</option>
+                        <option value="Testing">Testing</option>
+                        <option value="Packaging">Packaging</option>
+                        <option value="Ready">Ready</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Progress (%)</label>
+                    <input type="number" class="form-control" id="progressInput" min="0" max="100" value="0">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Notes <span class="text-muted fw-normal">(optional)</span></label>
+                    <textarea class="form-control" id="statusNotes" rows="2"></textarea>
+                </div>
+                <div id="statusUpdateError" class="alert alert-danger d-none"></div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-success px-4" id="saveStatusBtn">
+                    <span id="saveStatusSpinner" class="spinner-border spinner-border-sm d-none me-1"></span>
+                    Update Status
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let currentOrderId = null;
+        let searchTimeout = null;
+
+        $(function () {
+            loadStats();
+            loadOrders();
+            loadProductsForCreateModal();
+
+            // Search with debounce
+            $('#searchInput').on('input', function () {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(function () {
+                    loadOrders($('#searchInput').val());
+                }, 400);
+            });
+
+            // Save new order
+            $('#saveOrderBtn').on('click', createOrder);
+
+            // Reset form when create modal opens
+            $('#orderModal').on('show.bs.modal', function () {
+                $('#createQuantity, #createNotes').val('');
+                $('#createProductSelect').val('');
+                $('#createPriority').val('Medium');
+                $('#createOrderError').addClass('d-none');
+            });
+
+            // Advance status button in details modal
+            $('#advanceStatusBtn').on('click', function () {
+                if (!currentOrderId) return;
+                $('#detailsModal').modal('hide');
+                setTimeout(function () { openStatusModal(currentOrderId); }, 300);
+            });
+
+            // Save status update
+            $('#saveStatusBtn').on('click', saveStatusUpdate);
+        });
+
+        function loadStats() {
+            $.get('/Manufacturer/GetProductionOrderStats')
+                .done(function (res) {
+                    if (res.success) {
+                        $('#statActive').text(pad(res.data.active));
+                        $('#statPending').text(pad(res.data.pending));
+                        $('#statCompleted').text(pad(res.data.completed));
+                        $('#statMonthly').text(pad(res.data.monthlyTotal));
+                    }
+                });
+        }
+
+        function pad(n) {
+            return String(n).padStart(2, '0');
+        }
+
+        function loadOrders(search) {
+            let url = '/Manufacturer/GetProductionOrders';
+            if (search) url += '?search=' + encodeURIComponent(search);
+
+            $('#ordersTableBody').html('<tr><td colspan="7" class="text-muted py-4 text-center"><div class="spinner-border spinner-border-sm me-2"></div>Loading...</td></tr>');
+
+            $.get(url)
+                .done(function (res) {
+                    if (res.success) {
+                        renderOrders(res.data);
+                    } else {
+                        $('#ordersTableBody').html('<tr><td colspan="7" class="text-danger py-4 text-center">Failed to load orders.</td></tr>');
+                    }
+                })
+                .fail(function () {
+                    $('#ordersTableBody').html('<tr><td colspan="7" class="text-danger py-4 text-center">Error loading orders.</td></tr>');
+                });
+        }
+
+        function renderOrders(orders) {
+            if (!orders || orders.length === 0) {
+                $('#ordersTableBody').html('<tr><td colspan="7" class="text-muted py-4 text-center">No production orders found.</td></tr>');
+                return;
+            }
+
+            let html = '';
+            orders.forEach(function (o) {
+                const dueDate = new Date(o.dueDate);
+                const isOverdue = !o.isCompleted && dueDate < new Date();
+                const dueDateStr = dueDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                const progress = o.overallProgress || 0;
+                const progressBar = `
+                    <div class="d-flex align-items-center">
+                        <div class="progress progress-thin flex-grow-1 me-2">
+                            <div class="progress-bar ${progress === 100 ? 'bg-success' : ''}" style="width:${progress}%"></div>
+                        </div>
+                        <small>${progress}%</small>
+                    </div>`;
+
+                html += `
+                    <tr>
+                        <td class="fw-bold ps-4">#${escHtml(o.orderNumber)}</td>
+                        <td>
+                            <div>${escHtml(o.productName)}</div>
+                            <small class="text-muted">${getStatusBadge(o.currentStatus)}</small>
+                        </td>
+                        <td>${o.quantity.toLocaleString()} Units</td>
+                        <td class="${isOverdue ? 'text-danger fw-bold' : ''}">
+                            ${dueDateStr}${isOverdue ? ' <i class="fas fa-exclamation-circle ms-1"></i>' : ''}
+                        </td>
+                        <td>${getPriorityBadge(o.priority)}</td>
+                        <td style="width:180px;">${progressBar}</td>
+                        <td class="pe-4 text-end">
+                            <button class="btn btn-sm btn-light me-1 border" onclick="viewOrderDetails(${o.orderId})" title="View Details">
+                                <i class="fas fa-eye text-primary"></i>
+                            </button>
+                            <button class="btn btn-sm btn-light me-1 border" onclick="openStatusModal(${o.orderId})" title="Update Status">
+                                <i class="fas fa-edit text-info"></i>
+                            </button>
+                            ${!o.isCompleted ? `<button class="btn btn-sm btn-light border" onclick="archiveOrder(${o.orderId}, '${escHtml(o.orderNumber)}')" title="Archive Order"><i class="fas fa-archive text-warning"></i></button>` : ''}
+                        </td>
+                    </tr>`;
+            });
+
+            $('#ordersTableBody').html(html);
+        }
+
+        function getStatusBadge(status) {
+            const colorMap = { 'Design': 'secondary', 'RawMaterial': 'warning', 'Assembly': 'info', 'Testing': 'primary', 'Packaging': 'info', 'Ready': 'success', 'Completed': 'success' };
+            const color = colorMap[status] || 'secondary';
+            const label = status === 'RawMaterial' ? 'Raw Material' : (status || 'Design');
+            return `<span class="badge bg-${color}">${label}</span>`;
+        }
+
+        function getPriorityBadge(priority) {
+            const colorMap = { 'Low': 'secondary', 'Medium': 'warning', 'High': 'danger', 'Urgent': 'danger' };
+            const color = colorMap[priority] || 'warning';
+            return `<span class="badge bg-${color} bg-opacity-75">${escHtml(priority || 'Medium')}</span>`;
+        }
+
+        function loadProductsForCreateModal() {
+            $.get('/Manufacturer/GetFinishedProducts')
+                .done(function (res) {
+                    if (res.success && res.data.length > 0) {
+                        let opts = '<option value="">-- Select Product --</option>';
+                        res.data.forEach(function (p) {
+                            opts += `<option value="${p.id}">${escHtml(p.name)}</option>`;
+                        });
+                        $('#createProductSelect').html(opts);
+                    }
+                });
+        }
+
+        function createOrder() {
+            const productId = parseInt($('#createProductSelect').val());
+            const quantity = parseInt($('#createQuantity').val());
+            const dueDate = $('#createDueDate').val();
+            const priority = $('#createPriority').val();
+            const notes = $('#createNotes').val();
+
+            if (!productId) { showError('#createOrderError', 'Please select a product.'); return; }
+            if (!quantity || quantity < 1) { showError('#createOrderError', 'Please enter a valid quantity.'); return; }
+            if (!dueDate) { showError('#createOrderError', 'Please select a due date.'); return; }
+
+            const btn = $('#saveOrderBtn').prop('disabled', true);
+            $('#saveOrderSpinner').removeClass('d-none');
+            $('#createOrderError').addClass('d-none');
+
+            $.ajax({
+                url: '/Manufacturer/CreateProductionOrder',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ productItemId: productId, quantity: quantity, dueDate: dueDate, priority: priority, notes: notes }),
+                success: function (res) {
+                    btn.prop('disabled', false);
+                    $('#saveOrderSpinner').addClass('d-none');
+                    if (res.success) {
+                        $('#orderModal').modal('hide');
+                        loadStats();
+                        loadOrders();
+                        showToast('Order created successfully!', 'success');
+                    } else {
+                        showError('#createOrderError', res.message);
+                    }
+                },
+                error: function () {
+                    btn.prop('disabled', false);
+                    $('#saveOrderSpinner').addClass('d-none');
+                    showError('#createOrderError', 'An error occurred. Please try again.');
+                }
+            });
+        }
+
+        function viewOrderDetails(orderId) {
+            currentOrderId = orderId;
+            $('#detailsModalBody').html('<div class="py-4 text-center"><div class="spinner-border text-primary" role="status"></div><p class="text-muted mt-2">Loading details...</p></div>');
+            $('#detailOrderTitle').text('Order Details');
+            $('#advanceStatusBtn').prop('disabled', true);
+            $('#detailsModal').modal('show');
+
+            $.get('/Manufacturer/GetProductionOrderDetails?orderId=' + orderId)
+                .done(function (res) {
+                    if (res.success) {
+                        renderOrderDetails(res.data);
+                    } else {
+                        $('#detailsModalBody').html('<div class="alert alert-danger">' + escHtml(res.message) + '</div>');
+                    }
+                })
+                .fail(function () {
+                    $('#detailsModalBody').html('<div class="alert alert-danger">Failed to load order details.</div>');
+                });
+        }
+
+        function renderOrderDetails(d) {
+            $('#detailOrderTitle').text('#' + d.orderNumber);
+            const dueDate = new Date(d.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+            let tasksHtml = '';
+            if (d.tasks && d.tasks.length > 0) {
+                tasksHtml = d.tasks.map(function (t) {
+                    const isDone = t.status === 'Completed';
+                    const isActive = t.status === 'In Progress';
+                    return `<div class="task-list-item ${isDone ? 'done' : (isActive ? 'active shadow-sm' : '')}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="${isDone ? 'text-decoration-line-through' : 'fw-bold'}">${escHtml(t.taskName)}</span>
+                            ${isDone ? '<i class="fas fa-check-circle text-success"></i>' : `<span class="badge bg-${isActive ? 'primary' : 'secondary'}">${escHtml(t.status)}</span>`}
+                        </div>
+                    </div>`;
+                }).join('');
+            } else {
+                tasksHtml = '<p class="text-muted small">No tasks assigned to this order.</p>';
+            }
+
+            let statusHistoryHtml = '';
+            if (d.productionStatuses && d.productionStatuses.length > 0) {
+                statusHistoryHtml = `<h6 class="fw-bold small mb-2 mt-3">Status History</h6>
+                    <ul class="list-group list-group-flush small">
+                        ${d.productionStatuses.slice(0, 5).map(function (s) {
+                            const date = new Date(s.transitionDate).toLocaleDateString();
+                            return `<li class="list-group-item d-flex justify-content-between align-items-center py-2">
+                                ${getStatusBadge(s.status)}
+                                <small class="text-muted">${date} &mdash; ${s.progressPercentage}%</small>
+                            </li>`;
+                        }).join('')}
+                    </ul>`;
+            }
+
+            let issuesHtml = '';
+            if (d.issues && d.issues.length > 0) {
+                const openCount = d.issues.filter(function (i) { return i.status === 'Open'; }).length;
+                issuesHtml = `<div class="mt-3">
+                    <h6 class="fw-bold small text-danger">Issues (${openCount} open)</h6>
+                    ${d.issues.map(function (i) {
+                        return `<div class="alert alert-warning small mb-1 px-2 py-1">${escHtml(i.description)}
+                            <span class="badge bg-${i.status === 'Open' ? 'danger' : 'secondary'} ms-1">${i.status}</span>
+                        </div>`;
+                    }).join('')}
+                </div>`;
+            }
+
+            if (!d.completedAt) {
+                $('#advanceStatusBtn').prop('disabled', false);
+            }
+
+            $('#detailsModalBody').html(`
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Product</small>
+                        <strong>${escHtml(d.productName)}</strong>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted d-block">Quantity</small>
+                        <strong>${d.quantity.toLocaleString()} Units</strong>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted d-block">Due Date</small>
+                        <strong>${dueDate}</strong>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Status</small>
+                        ${getStatusBadge(d.currentStatus)}
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Progress</small>
+                        <div class="d-flex align-items-center mt-1">
+                            <div class="progress progress-thin flex-grow-1 me-2">
+                                <div class="progress-bar" style="width:${d.overallProgress}%"></div>
+                            </div>
+                            <small>${d.overallProgress}%</small>
+                        </div>
+                    </div>
+                    ${d.notes ? `<div class="col-12"><small class="text-muted d-block">Notes</small><span class="small">${escHtml(d.notes)}</span></div>` : ''}
+                </div>
+                <h6 class="fw-bold small mb-2">Production Tasks</h6>
+                <div class="task-list">${tasksHtml}</div>
+                ${statusHistoryHtml}
+                ${issuesHtml}
+            `);
+        }
+
+        function openStatusModal(orderId) {
+            currentOrderId = orderId;
+            $('#statusUpdateError').addClass('d-none');
+
+            $.get('/Manufacturer/GetProductionOrderDetails?orderId=' + orderId)
+                .done(function (res) {
+                    if (res.success) {
+                        $('#statusOrderNumber').text(res.data.orderNumber);
+                        $('#newStatusSelect').val(res.data.currentStatus);
+                        $('#progressInput').val(res.data.overallProgress);
+                        $('#statusNotes').val('');
+                        $('#statusModal').modal('show');
+                    }
+                });
+        }
+
+        function saveStatusUpdate() {
+            const status = $('#newStatusSelect').val();
+            const progress = parseInt($('#progressInput').val());
+            const notes = $('#statusNotes').val();
+
+            if (!status) { showError('#statusUpdateError', 'Please select a status.'); return; }
+            if (isNaN(progress) || progress < 0 || progress > 100) { showError('#statusUpdateError', 'Progress must be between 0 and 100.'); return; }
+
+            const btn = $('#saveStatusBtn').prop('disabled', true);
+            $('#saveStatusSpinner').removeClass('d-none');
+            $('#statusUpdateError').addClass('d-none');
+
+            $.ajax({
+                url: '/Manufacturer/UpdateProductionStatus',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ ProductOrder_Id: currentOrderId, Status: status, ProgressPercentage: progress, Notes: notes }),
+                success: function (res) {
+                    btn.prop('disabled', false);
+                    $('#saveStatusSpinner').addClass('d-none');
+                    if (res.success) {
+                        $('#statusModal').modal('hide');
+                        loadStats();
+                        loadOrders();
+                        showToast(res.message, 'success');
+                    } else {
+                        showError('#statusUpdateError', res.message);
+                    }
+                },
+                error: function () {
+                    btn.prop('disabled', false);
+                    $('#saveStatusSpinner').addClass('d-none');
+                    showError('#statusUpdateError', 'An error occurred. Please try again.');
+                }
+            });
+        }
+
+        function archiveOrder(orderId, orderNumber) {
+            if (!confirm('Archive order #' + orderNumber + '? This will remove it from the active queue.')) return;
+
+            $.ajax({
+                url: '/Manufacturer/ArchiveProductionOrder',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(orderId),
+                success: function (res) {
+                    if (res.success) {
+                        loadStats();
+                        loadOrders();
+                        showToast('Order archived successfully.', 'success');
+                    } else {
+                        alert(res.message);
+                    }
+                }
+            });
+        }
+
+        function showError(selector, message) {
+            $(selector).text(message).removeClass('d-none');
+        }
+
+        function showToast(message, type) {
+            const toastId = 'toast_' + Date.now();
+            const bg = type === 'success' ? 'bg-success' : 'bg-danger';
+            const html = `<div id="${toastId}" class="toast align-items-center ${bg} position-fixed bottom-0 end-0 m-3 border-0 text-white" role="alert" style="z-index:9999">
+                <div class="d-flex">
+                    <div class="toast-body">${escHtml(message)}</div>
+                    <button type="button" class="btn-close btn-close-white m-auto me-2" data-bs-dismiss="toast"></button>
+                </div>
+            </div>`;
+            $('body').append(html);
+            const el = document.getElementById(toastId);
+            const bsToast = new bootstrap.Toast(el, { delay: 3000 });
+            bsToast.show();
+            el.addEventListener('hidden.bs.toast', function () { el.remove(); });
+        }
+
+        function escHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+    </script>
+}

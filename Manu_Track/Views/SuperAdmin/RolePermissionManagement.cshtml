@@ -1,0 +1,747 @@
+﻿@{
+    ViewData["Title"] = "Role & Permission Management";
+}
+
+<div class="container-fluid px-4 py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Role & Permission Management</h1>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-tabs mb-4" id="rpManagementTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="roles-tab" data-bs-toggle="tab" data-bs-target="#roles-content" type="button" role="tab" aria-controls="roles-content" aria-selected="true">
+                <i class="bi bi-shield-check me-2"></i>Roles
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="permissions-tab" data-bs-toggle="tab" data-bs-target="#permissions-content" type="button" role="tab" aria-controls="permissions-content" aria-selected="false">
+                <i class="bi bi-lock me-2"></i>Permissions
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="assign-tab" data-bs-toggle="tab" data-bs-target="#assign-content" type="button" role="tab" aria-controls="assign-content" aria-selected="false">
+                <i class="bi bi-link-45deg me-2"></i>Assign Permissions
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="archive-tab" data-bs-toggle="tab" data-bs-target="#archive-content" type="button" role="tab" aria-controls="archive-content" aria-selected="false">
+                <i class="bi bi-archive me-2"></i>Archive History
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="rpManagementContent">
+        <!-- Roles Tab -->
+        <div class="tab-pane fade show active" id="roles-content" role="tabpanel" aria-labelledby="roles-tab">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center bg-white py-3">
+                    <h5 class="mb-0">Manage Roles</h5>
+                    <button class="btn btn-primary btn-sm" id="addRoleBtn" data-bs-toggle="modal" data-bs-target="#roleModal">
+                        <i class="bi bi-plus-lg me-1"></i>Add Role
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table-hover table" id="rolesTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Role Name</th>
+                                    <th>Description</th>
+                                    <th>Permissions</th>
+                                    <th>Status</th>
+                                    <th>Created Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Permissions Tab -->
+        <div class="tab-pane fade" id="permissions-content" role="tabpanel" aria-labelledby="permissions-tab">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center bg-white py-3">
+                    <h5 class="mb-0">Manage Permissions</h5>
+                    <button class="btn btn-primary btn-sm" id="addPermissionBtn" data-bs-toggle="modal" data-bs-target="#permissionModal">
+                        <i class="bi bi-plus-lg me-1"></i>Add Permission
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table-hover table" id="permissionsTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Permission Name</th>
+                                    <th>Module</th>
+                                    <th>Description</th>
+                                    <th>Status</th>
+                                    <th>Created Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assign Permissions Tab -->
+        <div class="tab-pane fade" id="assign-content" role="tabpanel" aria-labelledby="assign-tab">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">Assign Permissions to Roles</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label">Select Role</label>
+                            <select class="form-select" id="assignRoleSelect">
+                                <option value="">Choose a role...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="assignPermissionsContainer" style="display: none;">
+                        <hr>
+                        <h6>Select Permissions by Module</h6>
+                        <div id="permissionsCheckboxContainer" class="mt-3"></div>
+                        <button class="btn btn-success mt-3" id="saveAssignBtn">
+                            <i class="bi bi-save me-1"></i>Save Permissions
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Archive History Tab -->
+        <div class="tab-pane fade" id="archive-content" role="tabpanel" aria-labelledby="archive-tab">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">Archive History</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Archive Type Selector -->
+                    <ul class="nav nav-tabs mb-4" id="archiveTypeTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="archived-roles-tab" data-bs-toggle="tab" data-bs-target="#archived-roles-content" type="button" role="tab" aria-controls="archived-roles-content" aria-selected="true">
+                                <i class="bi bi-shield-check me-2"></i>Archived Roles
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="archived-permissions-tab" data-bs-toggle="tab" data-bs-target="#archived-permissions-content" type="button" role="tab" aria-controls="archived-permissions-content" aria-selected="false">
+                                <i class="bi bi-lock me-2"></i>Archived Permissions
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Archived Roles -->
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="archived-roles-content" role="tabpanel" aria-labelledby="archived-roles-tab">
+                            <div class="table-responsive">
+                                <table class="table-hover table" id="archivedRolesTable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Role Name</th>
+                                            <th>Description</th>
+                                            <th>Permissions</th>
+                                            <th>Archived Date</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Archived Permissions -->
+                        <div class="tab-pane fade" id="archived-permissions-content" role="tabpanel" aria-labelledby="archived-permissions-tab">
+                            <div class="table-responsive">
+                                <table class="table-hover table" id="archivedPermissionsTable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Permission Name</th>
+                                            <th>Module</th>
+                                            <th>Description</th>
+                                            <th>Archived Date</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Role Modal -->
+<div class="modal fade" id="roleModal" tabindex="-1" aria-labelledby="roleModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title" id="roleModalLabel">Add Role</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="roleForm">
+                    <input type="hidden" id="roleId">
+                    <div class="mb-3">
+                        <label for="roleName" class="form-label">Role Name</label>
+                        <input type="text" class="form-control" id="roleName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="roleDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="roleDescription" rows="3"></textarea>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="roleIsActive" checked>
+                        <label class="form-check-label" for="roleIsActive">
+                            Active
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveRoleBtn">Save Role</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Permission Modal -->
+<div class="modal fade" id="permissionModal" tabindex="-1" aria-labelledby="permissionModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title" id="permissionModalLabel">Add Permission</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="permissionForm">
+                    <input type="hidden" id="permissionId">
+                    <div class="mb-3">
+                        <label for="permissionName" class="form-label">Permission Name</label>
+                        <input type="text" class="form-control" id="permissionName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="module" class="form-label">Module</label>
+                        <select class="form-select" id="module" required>
+                            <option value="">Select Module</option>
+                            <option value="Dashboard">Dashboard</option>
+                            <option value="Users">Users</option>
+                            <option value="Products">Products</option>
+                            <option value="Orders">Orders</option>
+                            <option value="Inventory">Inventory</option>
+                            <option value="Reports">Reports</option>
+                            <option value="Settings">Settings</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="permissionDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="permissionDescription" rows="3"></textarea>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="permissionIsActive" checked>
+                        <label class="form-check-label" for="permissionIsActive">
+                            Active
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="savePermissionBtn">Save Permission</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const API_BASE_URL = '/SuperAdmin';
+
+        // Load roles table
+        function loadRoles() {
+            $.ajax({
+                url: `${API_BASE_URL}/GetRoles`,
+                type: 'GET',
+                success: function (data) {
+                    let html = '';
+                    data.forEach(role => {
+                        const statusBadge = role.isActive ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-secondary">Inactive</span>';
+                        html += `
+                            <tr>
+                                <td><strong>${role.roleName}</strong></td>
+                                <td>${role.description || '-'}</td>
+                                <td><span class="badge bg-info">${role.permissionCount}</span></td>
+                                <td>${statusBadge}</td>
+                                <td>${role.createdDate}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-warning" onclick="editRole(${role.role_Id})">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" onclick="archiveRole(${role.role_Id})">
+                                        <i class="bi bi-archive"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    $('#rolesTable tbody').html(html);
+                },
+                error: function () {
+                    alert('Error loading roles');
+                }
+            });
+        }
+
+        // Load permissions table
+        function loadPermissions() {
+            $.ajax({
+                url: `${API_BASE_URL}/GetPermissions`,
+                type: 'GET',
+                success: function (data) {
+                    let html = '';
+                    data.forEach(permission => {
+                        const statusBadge = permission.isActive ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-secondary">Inactive</span>';
+                        html += `
+                            <tr>
+                                <td><strong>${permission.permissionName}</strong></td>
+                                <td><span class="badge bg-secondary">${permission.module}</span></td>
+                                <td>${permission.description || '-'}</td>
+                                <td>${statusBadge}</td>
+                                <td>${permission.createdDate}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-warning" onclick="editPermission(${permission.permission_Id})">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" onclick="archivePermission(${permission.permission_Id})">
+                                        <i class="bi bi-archive"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    $('#permissionsTable tbody').html(html);
+                },
+                error: function () {
+                    alert('Error loading permissions');
+                }
+            });
+        }
+
+        // Load roles for assign dropdown
+        function loadRolesForAssign() {
+            $.ajax({
+                url: `${API_BASE_URL}/GetRoles`,
+                type: 'GET',
+                success: function (data) {
+                    let html = '<option value="">Choose a role...</option>';
+                    data.forEach(role => {
+                        html += `<option value="${role.role_Id}">${role.roleName}</option>`;
+                    });
+                    $('#assignRoleSelect').html(html);
+                },
+                error: function () {
+                    alert('Error loading roles');
+                }
+            });
+        }
+
+        // Edit role
+        function editRole(roleId) {
+            $.ajax({
+                url: `${API_BASE_URL}/GetRoles`,
+                type: 'GET',
+                success: function (data) {
+                    const role = data.find(r => r.role_Id === roleId);
+                    if (role) {
+                        $('#roleId').val(role.role_Id);
+                        $('#roleName').val(role.roleName);
+                        $('#roleDescription').val(role.description);
+                        $('#roleIsActive').prop('checked', role.isActive);
+                        $('#roleModalLabel').text('Edit Role');
+                        $('#roleModal').modal('show');
+                    }
+                }
+            });
+        }
+
+        // Edit permission
+        function editPermission(permissionId) {
+            $.ajax({
+                url: `${API_BASE_URL}/GetPermissions`,
+                type: 'GET',
+                success: function (data) {
+                    const permission = data.find(p => p.permission_Id === permissionId);
+                    if (permission) {
+                        $('#permissionId').val(permission.permission_Id);
+                        $('#permissionName').val(permission.permissionName);
+                        $('#module').val(permission.module);
+                        $('#permissionDescription').val(permission.description);
+                        $('#permissionIsActive').prop('checked', permission.isActive);
+                        $('#permissionModalLabel').text('Edit Permission');
+                        $('#permissionModal').modal('show');
+                    }
+                }
+            });
+        }
+
+        // Archive role
+        function archiveRole(roleId) {
+            if (confirm('Are you sure you want to archive this role?')) {
+                $.ajax({
+                    url: `${API_BASE_URL}/ArchiveRole/${roleId}`,
+                    type: 'POST',
+                    success: function (response) {
+                        if (response.success) {
+                            loadRoles();
+                            loadRolesForAssign();
+                            alert(response.message);
+                        } else {
+                            alert(response.message);
+                        }
+                    },
+                    error: function () {
+                        alert('Error archiving role');
+                    }
+                });
+            }
+        }
+
+        // Archive permission
+        function archivePermission(permissionId) {
+            if (confirm('Are you sure you want to archive this permission?')) {
+                $.ajax({
+                    url: `${API_BASE_URL}/ArchivePermission/${permissionId}`,
+                    type: 'POST',
+                    success: function (response) {
+                        if (response.success) {
+                            loadPermissions();
+                            alert(response.message);
+                        } else {
+                            alert(response.message);
+                        }
+                    },
+                    error: function () {
+                        alert('Error archiving permission');
+                    }
+                });
+            }
+        }
+
+        // Save role
+        $('#saveRoleBtn').click(function () {
+            const roleId = $('#roleId').val();
+            const roleData = {
+                id: roleId ? parseInt(roleId) : null,
+                roleName: $('#roleName').val(),
+                description: $('#roleDescription').val(),
+                isActive: $('#roleIsActive').is(':checked')
+            };
+
+            const url = roleId ? `${API_BASE_URL}/UpdateRole` : `${API_BASE_URL}/AddRole`;
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(roleData),
+                success: function (response) {
+                    if (response.success) {
+                        $('#roleModal').modal('hide');
+                        $('#roleForm')[0].reset();
+                        $('#roleId').val('');
+                        $('#roleModalLabel').text('Add Role');
+                        loadRoles();
+                        loadRolesForAssign();
+                        alert(response.message);
+                    } else {
+                        alert(response.message);
+                    }
+                },
+                error: function () {
+                    alert('Error saving role');
+                }
+            });
+        });
+
+        // Save permission
+        $('#savePermissionBtn').click(function () {
+            const permissionId = $('#permissionId').val();
+            const permissionData = {
+                id: permissionId ? parseInt(permissionId) : null,
+                permissionName: $('#permissionName').val(),
+                description: $('#permissionDescription').val(),
+                module: $('#module').val(),
+                isActive: $('#permissionIsActive').is(':checked')
+            };
+
+            const url = permissionId ? `${API_BASE_URL}/UpdatePermission` : `${API_BASE_URL}/AddPermission`;
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(permissionData),
+                success: function (response) {
+                    if (response.success) {
+                        $('#permissionModal').modal('hide');
+                        $('#permissionForm')[0].reset();
+                        $('#permissionId').val('');
+                        $('#permissionModalLabel').text('Add Permission');
+                        loadPermissions();
+                        alert(response.message);
+                    } else {
+                        alert(response.message);
+                    }
+                },
+                error: function () {
+                    alert('Error saving permission');
+                }
+            });
+        });
+
+        // Load permissions when role is selected for assignment
+        $('#assignRoleSelect').change(function () {
+            const roleId = $(this).val();
+            if (roleId) {
+                $.ajax({
+                    url: `${API_BASE_URL}/GetRolePermissions/${roleId}`,
+                    type: 'GET',
+                    success: function (response) {
+                        if (response.success === false) {
+                            alert(response.message);
+                            return;
+                        }
+
+                        const assignedPermissionIds = response.permissions.map(p => p.permission_Id);
+
+                        $.ajax({
+                            url: `${API_BASE_URL}/GetPermissions`,
+                            type: 'GET',
+                            success: function (allPermissions) {
+                                let html = '';
+                                const modules = [...new Set(allPermissions.map(p => p.module))];
+
+                                modules.forEach(module => {
+                                    html += `<div class="mb-4">
+                                        <h6 class="mb-3">${module}</h6>`;
+                                    const modulePermissions = allPermissions.filter(p => p.module === module);
+                                    modulePermissions.forEach(permission => {
+                                        const isChecked = assignedPermissionIds.includes(permission.permission_Id);
+                                        html += `
+                                            <div class="form-check">
+                                                <input class="form-check-input permission-checkbox" type="checkbox" 
+                                                    id="perm_${permission.permission_Id}" 
+                                                    value="${permission.permission_Id}" 
+                                                    ${isChecked ? 'checked' : ''}>
+                                                <label class="form-check-label" for="perm_${permission.permission_Id}">
+                                                    ${permission.permissionName}
+                                                    ${permission.description ? `<small class="text-muted d-block">${permission.description}</small>` : ''}
+                                                </label>
+                                            </div>
+                                        `;
+                                    });
+                                    html += '</div>';
+                                });
+
+                                $('#permissionsCheckboxContainer').html(html);
+                                $('#assignPermissionsContainer').show();
+                            }
+                        });
+                    }
+                });
+            } else {
+                $('#assignPermissionsContainer').hide();
+            }
+        });
+
+        // Load archived roles
+        function loadArchivedRoles() {
+            $.ajax({
+                url: `${API_BASE_URL}/GetArchivedRoles`,
+                type: 'GET',
+                success: function (data) {
+                    let html = '';
+                    if (data.length === 0) {
+                        html = '<tr><td colspan="5" class="text-muted py-4 text-center">No archived roles found</td></tr>';
+                    } else {
+                        data.forEach(role => {
+                            html += `
+                                <tr>
+                                    <td><strong>${role.roleName}</strong></td>
+                                    <td>${role.description || '-'}</td>
+                                    <td><span class="badge bg-info">${role.permissionCount}</span></td>
+                                    <td>${role.updatedDate}</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-success" onclick="restoreRole(${role.role_Id})">
+                                            <i class="bi bi-arrow-clockwise"></i> Restore
+                                        </button>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                    }
+                    $('#archivedRolesTable tbody').html(html);
+                },
+                error: function () {
+                    alert('Error loading archived roles');
+                }
+            });
+        }
+
+        // Load archived permissions
+        function loadArchivedPermissions() {
+            $.ajax({
+                url: `${API_BASE_URL}/GetArchivedPermissions`,
+                type: 'GET',
+                success: function (data) {
+                    let html = '';
+                    if (data.length === 0) {
+                        html = '<tr><td colspan="5" class="text-muted py-4 text-center">No archived permissions found</td></tr>';
+                    } else {
+                        data.forEach(permission => {
+                            html += `
+                                <tr>
+                                    <td><strong>${permission.permissionName}</strong></td>
+                                    <td><span class="badge bg-secondary">${permission.module}</span></td>
+                                    <td>${permission.description || '-'}</td>
+                                    <td>${permission.updatedDate}</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-success" onclick="restorePermission(${permission.permission_Id})">
+                                            <i class="bi bi-arrow-clockwise"></i> Restore
+                                        </button>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                    }
+                    $('#archivedPermissionsTable tbody').html(html);
+                },
+                error: function () {
+                    alert('Error loading archived permissions');
+                }
+            });
+        }
+
+        // Restore role
+        function restoreRole(roleId) {
+            if (confirm('Are you sure you want to restore this role?')) {
+                $.ajax({
+                    url: `${API_BASE_URL}/RestoreRole/${roleId}`,
+                    type: 'POST',
+                    success: function (response) {
+                        if (response.success) {
+                            loadRoles();
+                            loadRolesForAssign();
+                            loadArchivedRoles();
+                            alert(response.message);
+                        } else {
+                            alert(response.message);
+                        }
+                    },
+                    error: function () {
+                        alert('Error restoring role');
+                    }
+                });
+            }
+        }
+
+        // Restore permission
+        function restorePermission(permissionId) {
+            if (confirm('Are you sure you want to restore this permission?')) {
+                $.ajax({
+                    url: `${API_BASE_URL}/RestorePermission/${permissionId}`,
+                    type: 'POST',
+                    success: function (response) {
+                        if (response.success) {
+                            loadPermissions();
+                            loadArchivedPermissions();
+                            alert(response.message);
+                        } else {
+                            alert(response.message);
+                        }
+                    },
+                    error: function () {
+                        alert('Error restoring permission');
+                    }
+                });
+            }
+        }
+
+        // Save assigned permissions
+        $('#saveAssignBtn').click(function () {
+            const roleId = $('#assignRoleSelect').val();
+            const selectedPermissions = [];
+            $('.permission-checkbox:checked').each(function () {
+                selectedPermissions.push(parseInt($(this).val()));
+            });
+
+            if (!roleId) {
+                alert('Please select a role');
+                return;
+            }
+
+            $.ajax({
+                url: `${API_BASE_URL}/AssignPermissions`,
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    roleId: parseInt(roleId),
+                    permissionIds: selectedPermissions
+                }),
+                success: function (response) {
+                    if (response.success) {
+                        loadRoles();
+                        alert(response.message);
+                    } else {
+                        alert(response.message);
+                    }
+                },
+                error: function () {
+                    alert('Error assigning permissions');
+                }
+            });
+        });
+
+        // Add role button - reset form
+        $('#addRoleBtn').click(function () {
+            $('#roleForm')[0].reset();
+            $('#roleId').val('');
+            $('#roleModalLabel').text('Add Role');
+        });
+
+        // Add permission button - reset form
+        $('#addPermissionBtn').click(function () {
+            $('#permissionForm')[0].reset();
+            $('#permissionId').val('');
+            $('#permissionModalLabel').text('Add Permission');
+        });
+
+        // Initialize on page load
+        $(document).ready(function () {
+            loadRoles();
+            loadPermissions();
+            loadRolesForAssign();
+            loadArchivedRoles();
+            loadArchivedPermissions();
+
+            // Reload archived data when archive tab is shown
+            $('#archive-tab').on('shown.bs.tab', function () {
+                loadArchivedRoles();
+                loadArchivedPermissions();
+            });
+        });
+    </script>
+}

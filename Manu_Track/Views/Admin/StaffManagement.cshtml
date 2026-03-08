@@ -1,0 +1,424 @@
+﻿@model List<Manu_Track.Models.User>
+
+@{
+    ViewData["Title"] = "Staff Management";
+}
+
+<div class="container-fluid px-4 py-4">
+
+    <div class="row align-items-center mb-4">
+        <div class="col-md-8">
+            <h1 class="h3 fw-bold mb-1">Staff Management</h1>
+            <p class="text-secondary mb-0">Manage Manufacturer, Inventory, and Sales staff accounts.</p>
+        </div>
+        <div class="col-md-4 text-md-end mt-md-0 mt-3">
+            <button class="btn btn-primary px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#addStaffModal">
+                <i class="fas fa-plus me-2"></i>Add Staff
+            </button>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-4 border-0 shadow-sm" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-4 border-0 shadow-sm" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card d-print-none mb-4 border-0 shadow-sm">
+        <div class="card-body p-3">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-3 col-md-4">
+                    <label class="small fw-bold text-muted text-uppercase mb-1">Search</label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text border-end-0 bg-white"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Name or email...">
+                    </div>
+                </div>
+                <div class="col-lg-2 col-md-3">
+                    <label class="small fw-bold text-muted text-uppercase mb-1">Department</label>
+                    <select id="departmentFilter" class="form-select form-select-sm">
+                        <option value="">All Departments</option>
+                        <option value="manufacturer">Manufacturer</option>
+                        <option value="inventory">Inventory</option>
+                        <option value="sales">Sales</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-2">
+                    <label class="small fw-bold text-muted text-uppercase mb-1">Status</label>
+                    <select id="statusFilter" class="form-select form-select-sm">
+                        <option value="">All Status</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-3 d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-primary flex-grow-1" onclick="applyFilters()">Apply Filters</button>
+                    <button type="button" class="btn btn-sm btn-light flex-grow-1 border" onclick="resetFilters()">Reset</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table-hover mb-0 table align-middle">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="text-muted small fw-bold border-0 ps-4" style="width: 25%">NAME</th>
+                        <th class="text-muted small fw-bold border-0" style="width: 25%">EMAIL</th>
+                        <th class="text-muted small fw-bold border-0" style="width: 15%">DEPARTMENT</th>
+                        <th class="text-muted small fw-bold border-0" style="width: 15%">STATUS</th>
+                        <th class="text-muted small fw-bold d-print-none border-0 text-center" style="width: 20%">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody id="staffTableBody" class="border-top-0">
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var staff in Model)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-bold text-dark">@staff.FirstName @staff.LastName</div>
+                                </td>
+                                <td class="text-secondary">@staff.Email</td>
+                                <td>
+                                    <span class="badge rounded-pill @GetDepartmentBadgeClass(staff.Role?.ToLower()) bg-opacity-10">
+                                        @GetDepartmentDisplay(staff.Role)
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        @if (staff.IsActive)
+                                        {
+                                            <span class="status-dot bg-success shadow-pulse-success"></span>
+                                            <span class="small fw-medium text-success">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-dot bg-danger"></span>
+                                            <span class="small fw-medium text-danger">Inactive</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="d-print-none text-center">
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <button class="btn btn-icon-custom border" title="Edit"
+                                                onclick="loadStaffData(@staff.User_Id, '@staff.FirstName', '@staff.LastName', '@staff.Email', '@staff.Role', @(staff.IsActive ? "true" : "false"))"
+                                                data-bs-toggle="modal" data-bs-target="#editStaffModal">
+                                            <i class="bi bi-pencil-square text-primary"></i>
+                                        </button>
+                                        <button class="btn btn-icon-custom border"
+                                                title="@(staff.IsActive ? "Deactivate" : "Activate")"
+                                                onclick="toggleStaffStatus(@staff.User_Id, '@(staff.IsActive ? "deactivate" : "activate")')">
+                                            <i class="bi bi-@(staff.IsActive ? "slash-circle text-danger" : "check-circle text-success")"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-muted py-5 text-center">
+                                <i class="fas fa-users-slash fa-2x d-block mb-3"></i>
+                                No staff members found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-footer d-print-none border-0 bg-white py-3">
+            <div class="row align-items-center">
+                <div class="col-md-6 small text-muted">
+                    Showing <strong>@Model?.Count</strong> entries
+                </div>
+                <div class="col-md-6">
+                    <nav>
+                        <ul class="pagination pagination-sm justify-content-end mb-0">
+                            <li class="page-item disabled"><a class="page-link" href="#">Previous</a></li>
+                            <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                            <li class="page-item"><a class="page-link" href="#">Next</a></li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addStaffModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-0">
+                <h5 class="modal-title fw-bold">Add New Staff</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="@Url.Action("AddStaff", "Admin")">
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">First Name</label>
+                            <input type="text" name="firstName" class="form-control" placeholder="John" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Last Name</label>
+                            <input type="text" name="lastName" class="form-control" placeholder="Doe" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Email Address</label>
+                            <input type="email" name="email" class="form-control" placeholder="name@company.com" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Password</label>
+                            <input type="password" name="password" class="form-control" required minlength="8">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Department Role</label>
+                            <select name="role" class="form-select" required>
+                                <option value="">Select Department</option>
+                                <option value="manufacturer">Manufacturer</option>
+                                <option value="inventory">Inventory</option>
+                                <option value="sales">Sales</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4">Create Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editStaffModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-0">
+                <h5 class="modal-title fw-bold">Edit Staff Member</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="@Url.Action("EditStaff", "Admin")" id="editForm">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="staffId" name="id">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">First Name</label>
+                            <input type="text" id="editFirstName" name="firstName" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Last Name</label>
+                            <input type="text" id="editLastName" name="lastName" class="form-control" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Email</label>
+                            <input type="email" id="editEmail" name="email" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Department</label>
+                            <select id="editRole" name="role" class="form-select" required>
+                                <option value="manufacturer">Manufacturer</option>
+                                <option value="inventory">Inventory</option>
+                                <option value="sales">Sales</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Status</label>
+                            <select id="editStatus" name="isActive" class="form-select" required>
+                                <option value="true">Active</option>
+                                <option value="false">Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --primary-blue: #0d6efd;
+        --border-color: #eef2f7;
+    }
+
+    /* Standard Table Styles */
+    .table thead th {
+        background-color: #f8fafc;
+        padding: 1rem 0.75rem;
+        letter-spacing: 0.02em;
+        font-size: 0.7rem;
+    }
+
+    /* Status Circle Badges */
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 8px;
+    }
+
+    /* Pulse effect for Active users */
+    .shadow-pulse-success {
+        box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.4);
+        animation: pulse-green 2s infinite;
+    }
+
+    @@keyframes pulse-green {
+        0% {
+            box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.4);
+        }
+
+        70% {
+            box-shadow: 0 0 0 6px rgba(25, 135, 84, 0);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(25, 135, 84, 0);
+        }
+    }
+
+    /* Department Badges (Background Opacity Fix) */
+    .bg-primary.bg-opacity-10 {
+        background-color: rgba(13, 110, 253, 0.1) !important;
+    }
+
+    .bg-info.bg-opacity-10 {
+        background-color: rgba(13, 202, 240, 0.1) !important;
+    }
+
+    .bg-success.bg-opacity-10 {
+        background-color: rgba(25, 135, 84, 0.1) !important;
+    }
+
+    /* Buttons & Controls */
+    .btn-icon-custom {
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: white;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+
+        .btn-icon-custom:hover {
+            background-color: #f8fafc;
+            border-color: var(--primary-blue) !important;
+        }
+
+    .badge {
+        font-size: 0.75rem;
+        font-weight: 600;
+        min-width: 100px;
+        text-align: center;
+        border: none;
+    }
+
+    .form-control, .form-select {
+        border-color: #dee2e6;
+        padding: 0.5rem 0.75rem;
+    }
+
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.1);
+        }
+</style>
+
+<script>
+    function loadStaffData(id, firstName, lastName, email, role, isActive) {
+        document.getElementById('staffId').value = id;
+        document.getElementById('editFirstName').value = firstName;
+        document.getElementById('editLastName').value = lastName;
+        document.getElementById('editEmail').value = email;
+        document.getElementById('editRole').value = role.toLowerCase();
+        document.getElementById('editStatus').value = isActive.toString();
+    }
+
+    function toggleStaffStatus(id, actionText) {
+        if (confirm(`Are you sure you want to ${actionText} this staff member?`)) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '@Url.Action("DeactivateStaff", "Admin")';
+
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'id';
+            input.value = id;
+
+            form.appendChild(input);
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+
+    function applyFilters() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const department = document.getElementById('departmentFilter').value.toLowerCase();
+        const status = document.getElementById('statusFilter').value.toLowerCase();
+
+        document.querySelectorAll('#staffTableBody tr').forEach(row => {
+            if (row.cells.length < 5) return;
+
+            const name = row.cells[0].textContent.toLowerCase();
+            const email = row.cells[1].textContent.toLowerCase();
+            const dept = row.cells[2].textContent.toLowerCase();
+            const stat = row.cells[3].textContent.toLowerCase();
+
+            let matchesSearch = !searchTerm || name.includes(searchTerm) || email.includes(searchTerm);
+            let matchesDept = !department || dept.includes(department);
+            let matchesStatus = !status || stat.includes(status);
+
+            row.style.display = (matchesSearch && matchesDept && matchesStatus) ? '' : 'none';
+        });
+    }
+
+    function resetFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('departmentFilter').value = '';
+        document.getElementById('statusFilter').value = '';
+        applyFilters();
+    }
+
+    document.getElementById('searchInput').addEventListener('keyup', applyFilters);
+</script>
+
+@functions {
+    private string GetDepartmentDisplay(string role)
+    {
+        if (string.IsNullOrEmpty(role)) return "-";
+        return char.ToUpper(role[0]) + role.Substring(1).ToLower();
+    }
+
+    private string GetDepartmentBadgeClass(string role)
+    {
+        return role switch
+        {
+            "manufacturer" => "bg-primary text-primary",
+            "inventory" => "bg-info text-info",
+            "sales" => "bg-success text-success",
+            _ => "bg-secondary text-secondary"
+        };
+    }
+}

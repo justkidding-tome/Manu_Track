@@ -1,0 +1,546 @@
+﻿@{
+    ViewData["Title"] = "Invoices & Receipts";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    body { background-color: #f8fafc; font-family: 'Inter', sans-serif; }
+
+    .stat-card { border-left: 4px solid transparent; }
+
+    .bg-soft-success  { background-color: #dcfce7; color: #166534; }
+    .bg-soft-warning  { background-color: #fef3c7; color: #92400e; }
+    .bg-soft-danger   { background-color: #fee2e2; color: #991b1b; }
+    .bg-soft-secondary{ background-color: #f1f5f9; color: #475569; }
+
+    .custom-input {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 0.6rem 0.75rem;
+    }
+
+    .custom-input:focus {
+        border-color: #2563eb;
+        box-shadow: none;
+        background: white;
+    }
+
+    .doc-icon {
+        width: 30px; height: 30px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 6px; font-size: 0.8rem; flex-shrink: 0;
+    }
+
+    .btn-icon {
+        width: 32px; height: 32px;
+        display: inline-flex; align-items: center; justify-content: center;
+        border-radius: 7px; background: #f1f5f9; color: #64748b;
+        border: none; transition: all 0.2s;
+    }
+
+    .btn-icon:hover { background: #e2e8f0; color: #0f172a; }
+
+    .table > :not(caption) > * > * { padding: 0.85rem 1rem; }
+
+    code {
+        font-size: 0.8rem; background: #f1f5f9;
+        padding: 0.15rem 0.4rem; border-radius: 4px; color: #475569;
+    }
+
+    .page-link { border: none; color: #64748b; }
+    .page-item.active .page-link { background-color: #2563eb; border-color: #2563eb; }
+</style>
+
+<div class="container-fluid py-4">
+
+    <!-- Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-md-6">
+            <nav aria-label="breadcrumb" class="small mb-1">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Dashboard","Sales")" class="text-decoration-none">Sales</a></li>
+                    <li class="breadcrumb-item active">Invoices &amp; Receipts</li>
+                </ol>
+            </nav>
+            <h4 class="fw-bold mb-0"><i class="fas fa-file-invoice text-primary me-2"></i>Invoices &amp; Receipts</h4>
+            <small class="text-muted">Billing history and payment records from completed sales</small>
+        </div>
+        <div class="col-md-6 mt-md-0 text-md-end mt-3">
+            <a href="@Url.Action("NewSale","Sales")" class="btn btn-primary fw-bold rounded-3 px-4 py-2 shadow-sm">
+                <i class="fas fa-plus me-2"></i>New Sale
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="card stat-card border-0 shadow-sm" style="border-left-color:#2563eb!important;">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small mb-1">Total Documents</div>
+                        <h4 class="fw-bold mb-0" id="statTotal">—</h4>
+                    </div>
+                    <i class="fas fa-file-alt fa-2x text-primary opacity-25"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card stat-card border-0 shadow-sm" style="border-left-color:#10b981!important;">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small mb-1">Total Revenue</div>
+                        <h4 class="fw-bold mb-0" id="statRevenue">—</h4>
+                    </div>
+                    <i class="fas fa-coins fa-2x text-success opacity-25"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card stat-card border-0 shadow-sm" style="border-left-color:#10b981!important;">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small mb-1">Completed</div>
+                        <h4 class="fw-bold mb-0" id="statCompleted">—</h4>
+                    </div>
+                    <i class="fas fa-check-circle fa-2x text-success opacity-25"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card stat-card border-0 shadow-sm" style="border-left-color:#f59e0b!important;">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small mb-1">Refunded</div>
+                        <h4 class="fw-bold mb-0" id="statRefunded">—</h4>
+                    </div>
+                    <i class="fas fa-undo fa-2x text-warning opacity-25"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Date From</label>
+                    <input type="date" class="form-control custom-input" id="dateFrom">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Date To</label>
+                    <input type="date" class="form-control custom-input" id="dateTo">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Status</label>
+                    <select class="form-select custom-input" id="statusFilter">
+                        <option value="">All Statuses</option>
+                        <option value="completed">Completed</option>
+                        <option value="refunded">Refunded</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Search</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" class="form-control bg-light border-0" placeholder="TXN # or customer..." id="searchInput">
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex mt-3 gap-2">
+                <button class="btn btn-sm btn-primary fw-bold rounded-3 px-4" id="filterBtn">
+                    <i class="fas fa-filter me-2"></i>Filter
+                </button>
+                <button class="btn btn-sm btn-outline-secondary fw-bold rounded-3 px-4" id="resetBtn">
+                    <i class="fas fa-redo me-2"></i>Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table Card -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header border-bottom-0 d-flex justify-content-between align-items-center bg-white px-4 pb-3 pt-4">
+            <div>
+                <h5 class="fw-bold mb-0">Billing History</h5>
+                <small class="text-muted">Showing <span id="docShowing">0</span> of <span id="docTotal">0</span> documents</small>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="mb-0 table align-middle">
+                <thead class="bg-light">
+                    <tr class="text-muted small text-uppercase">
+                        <th class="ps-4">Document ID</th>
+                        <th>Customer</th>
+                        <th>Items</th>
+                        <th>Amount</th>
+                        <th>Payment</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th class="pe-4 text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="documentsTableBody">
+                    <tr>
+                        <td colspan="8" class="text-muted py-5 text-center">
+                            <i class="fas fa-spinner fa-spin fa-2x d-block mb-2 opacity-25"></i>
+                            Loading documents...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer border-top-0 bg-white px-4 py-3">
+            <nav aria-label="Document pagination">
+                <ul class="pagination pagination-sm justify-content-center mb-0" id="pagination"></ul>
+            </nav>
+        </div>
+    </div>
+
+</div>
+
+<!-- View / Print Modal -->
+<div class="modal fade" id="viewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="border-radius:1rem;">
+            <div class="modal-header border-bottom-0 px-4 pt-4">
+                <div>
+                    <h5 class="fw-bold mb-1" id="modalTitle">Receipt Details</h5>
+                    <small class="text-muted" id="modalDate"></small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 pb-2" id="modalBody">
+                <div class="text-muted py-4 text-center">
+                    <i class="fas fa-spinner fa-spin fa-2x opacity-25"></i>
+                </div>
+            </div>
+            <div class="modal-footer border-top-0 px-4 pb-4">
+                <button type="button" class="btn btn-light fw-bold" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary fw-bold px-4" id="printReceiptBtn">
+                    <i class="fas fa-print me-2"></i>Print Receipt
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let transactions = [];
+    let totalPages = 1;
+    let currentPage = 1;
+    let activeTransaction = null;
+    const PAGE_SIZE = 15;
+
+    document.addEventListener('DOMContentLoaded', function () {
+        loadStats();
+        loadDocuments();
+        document.getElementById('filterBtn').addEventListener('click', applyFilters);
+        document.getElementById('resetBtn').addEventListener('click', resetFilters);
+        document.getElementById('searchInput').addEventListener('keyup', e => { if (e.key === 'Enter') applyFilters(); });
+        document.getElementById('printReceiptBtn').addEventListener('click', () => { if (activeTransaction) printReceipt(activeTransaction); });
+    });
+
+    function applyFilters() {
+        currentPage = 1;
+        loadDocuments();
+    }
+
+    function resetFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('statusFilter').value = '';
+        document.getElementById('dateFrom').value = '';
+        document.getElementById('dateTo').value = '';
+        currentPage = 1;
+        loadDocuments();
+    }
+
+    async function loadStats() {
+        try {
+            const res = await fetch('/Sales/GetInvoiceStats');
+            const result = await res.json();
+            if (result.success) {
+                const d = result.data;
+                document.getElementById('statTotal').textContent = d.totalDocuments.toLocaleString();
+                document.getElementById('statRevenue').textContent = '\u20B1' + Number(d.totalRevenue).toLocaleString('en-US', { minimumFractionDigits: 2 });
+                document.getElementById('statCompleted').textContent = d.completed.toLocaleString();
+                document.getElementById('statRefunded').textContent = d.refunded.toLocaleString();
+            }
+        } catch (err) {
+            console.error('Stats error:', err);
+        }
+    }
+
+    async function loadDocuments() {
+        const tbody = document.getElementById('documentsTableBody');
+        tbody.innerHTML = `<tr><td colspan="8" class="text-muted py-5 text-center">
+            <i class="fas fa-spinner fa-spin fa-2x d-block mb-2 opacity-25"></i>Loading documents...</td></tr>`;
+
+        const params = new URLSearchParams({
+            pageNumber: currentPage,
+            pageSize: PAGE_SIZE,
+            searchTerm: document.getElementById('searchInput').value.trim(),
+            status: document.getElementById('statusFilter').value,
+            dateFrom: document.getElementById('dateFrom').value,
+            dateTo: document.getElementById('dateTo').value
+        });
+
+        try {
+            const res = await fetch(`/Sales/GetSaleTransactions?${params}`);
+            const result = await res.json();
+
+            if (!result.success) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-warning py-5 text-center">
+                    <i class="fas fa-exclamation-triangle fa-2x d-block mb-2 opacity-50"></i>${escHtml(result.message)}</td></tr>`;
+                return;
+            }
+
+            transactions = result.data;
+            totalPages = result.totalPages || 1;
+            document.getElementById('docShowing').textContent = transactions.length;
+            document.getElementById('docTotal').textContent = result.totalCount;
+
+            if (transactions.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-muted py-5 text-center">
+                    <i class="fas fa-search fa-2x d-block mb-2 opacity-25"></i>No documents found matching your criteria.</td></tr>`;
+                document.getElementById('pagination').innerHTML = '';
+                return;
+            }
+
+            tbody.innerHTML = transactions.map(t => {
+                const { badge, label } = statusInfo(t.status);
+                const date = new Date(t.transactionDate).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+                const icon = paymentIcon(t.paymentMethod);
+                return `
+                    <tr>
+                        <td class="ps-4">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="doc-icon bg-soft-success text-success"><i class="fas fa-receipt"></i></div>
+                                <code class="fw-bold">${escHtml(t.transactionNumber)}</code>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">${escHtml(t.customerName)}</div>
+                            ${t.customerContact ? `<small class="text-muted">${escHtml(t.customerContact)}</small>` : ''}
+                        </td>
+                        <td><span class="badge bg-light text-muted border">${t.itemCount} item${t.itemCount !== 1 ? 's' : ''}</span></td>
+                        <td class="fw-bold">&#8369;${Number(t.totalAmount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        <td><small class="text-capitalize"><i class="${icon} text-muted me-1"></i>${escHtml(t.paymentMethod)}</small></td>
+                        <td class="text-muted small">${date}</td>
+                        <td><span class="badge ${badge} px-2">${label}</span></td>
+                        <td class="pe-4 text-end">
+                            <button class="btn btn-icon" title="View" onclick="viewDocument(${t.saleTransaction_Id})">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn btn-icon ms-1" title="Print" onclick="quickPrint(${t.saleTransaction_Id})">
+                                <i class="fas fa-print"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+            }).join('');
+
+            renderPagination();
+        } catch (err) {
+            console.error(err);
+            tbody.innerHTML = `<tr><td colspan="8" class="text-danger py-5 text-center">
+                <i class="fas fa-exclamation-triangle fa-2x d-block mb-2 opacity-50"></i>Unable to load documents. Please try again.</td></tr>`;
+        }
+    }
+
+    function viewDocument(id) {
+        const t = transactions.find(x => x.saleTransaction_Id === id);
+        if (!t) return;
+        activeTransaction = t;
+        const date = new Date(t.transactionDate).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' });
+        document.getElementById('modalTitle').textContent = t.transactionNumber;
+        document.getElementById('modalDate').textContent = date;
+        document.getElementById('modalBody').innerHTML = buildModalHtml(t);
+        new bootstrap.Modal(document.getElementById('viewModal')).show();
+    }
+
+    function quickPrint(id) {
+        const t = transactions.find(x => x.saleTransaction_Id === id);
+        if (t) printReceipt(t);
+    }
+
+    function buildModalHtml(t) {
+        const fmt = n => '&#8369;' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2 });
+        const { badge, label } = statusInfo(t.status);
+        const date = new Date(t.transactionDate).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' });
+        const itemRows = (t.items || []).map(i => `
+            <tr>
+                <td>${escHtml(i.productName)}<br><small class="text-muted">${escHtml(i.category || '')}</small></td>
+                <td class="text-center">${i.quantity}</td>
+                <td class="text-end">${fmt(i.unitPrice)}</td>
+                <td class="fw-bold text-end">${fmt(i.totalPrice)}</td>
+            </tr>`).join('');
+
+        return `
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <div class="small text-muted text-uppercase mb-1">Customer</div>
+                    <div class="fw-bold">${escHtml(t.customerName)}</div>
+                    ${t.customerContact ? `<div class="small text-muted">${escHtml(t.customerContact)}</div>` : ''}
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-muted text-uppercase mb-1">Date &amp; Time</div>
+                    <div class="fw-bold small">${date}</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-muted text-uppercase mb-1">Payment Method</div>
+                    <div class="fw-bold text-capitalize"><i class="${paymentIcon(t.paymentMethod)} me-1"></i>${escHtml(t.paymentMethod)}</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-muted text-uppercase mb-1">Status</div>
+                    <span class="badge ${badge} px-3">${label}</span>
+                </div>
+            </div>
+            <hr>
+            <div class="small text-muted text-uppercase mb-2">Items Purchased</div>
+            <div class="table-responsive">
+                <table class="table-sm table-bordered small mb-3 table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-center">Qty</th>
+                            <th class="text-end">Unit Price</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>${itemRows || '<tr><td colspan="4" class="text-muted py-2 text-center">No items</td></tr>'}</tbody>
+                </table>
+            </div>
+            <div class="row justify-content-end">
+                <div class="col-md-5">
+                    <table class="table-sm mb-0 table">
+                        <tr><td class="text-muted">Subtotal</td><td class="fw-bold text-end">${fmt(t.subtotal)}</td></tr>
+                        <tr><td class="text-muted">Tax (12% VAT)</td><td class="fw-bold text-end">${fmt(t.taxAmount)}</td></tr>
+                        <tr class="table-light"><td class="fw-bold">TOTAL</td><td class="fw-bold text-primary fs-6 text-end">${fmt(t.totalAmount)}</td></tr>
+                        <tr><td class="text-muted">Amount Tendered</td><td class="text-end">${fmt(t.amountTendered)}</td></tr>
+                        <tr><td class="text-muted">Change</td><td class="text-success fw-bold text-end">${fmt(t.changeAmount)}</td></tr>
+                    </table>
+                </div>
+            </div>`;
+    }
+
+    function printReceipt(t) {
+        const fmt = n => '&#8369;' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2 });
+        const date = new Date(t.transactionDate).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' });
+        const itemRows = (t.items || []).map(i => `
+            <tr>
+                <td>${escHtml(i.productName)}<br><small style="color:#6b7280">${escHtml(i.category || '')}</small></td>
+                <td style="text-align:center">${i.quantity}</td>
+                <td style="text-align:right">${fmt(i.unitPrice)}</td>
+                <td style="text-align:right;font-weight:bold">${fmt(i.totalPrice)}</td>
+            </tr>`).join('');
+
+        const html = `<!DOCTYPE html><html><head><title>Receipt - ${escHtml(t.transactionNumber)}</title>
+            <style>
+                body{font-family:Arial,sans-serif;font-size:13px;padding:20px;max-width:520px;margin:auto}
+                h3{text-align:center;margin-bottom:4px}
+                .center{text-align:center}
+                .muted{color:#6b7280}
+                table{width:100%;border-collapse:collapse;margin:10px 0}
+                th,td{padding:6px 8px;border:1px solid #e5e7eb;font-size:12px}
+                thead{background:#f3f4f6}
+                .totals td{border:none;padding:4px 8px}
+                .divider{border:none;border-top:1px dashed #d1d5db;margin:12px 0}
+                .total-row td{font-weight:bold;font-size:14px;color:#2563eb}
+                .footer{text-align:center;color:#6b7280;margin-top:16px;font-size:11px}
+            </style></head><body>
+            <h3>OFFICIAL RECEIPT</h3>
+            <p class="center muted" style="margin:0">${escHtml(t.transactionNumber)}</p>
+            <p class="center muted" style="font-size:11px">${date}</p>
+            <hr class="divider">
+            <table class="totals">
+                <tr><td class="muted">Customer:</td><td><b>${escHtml(t.customerName)}</b></td></tr>
+                ${t.customerContact ? `<tr><td class="muted">Contact:</td><td>${escHtml(t.customerContact)}</td></tr>` : ''}
+                <tr><td class="muted">Payment:</td><td style="text-transform:capitalize">${escHtml(t.paymentMethod)}</td></tr>
+            </table>
+            <hr class="divider">
+            <table>
+                <thead><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead>
+                <tbody>${itemRows}</tbody>
+            </table>
+            <hr class="divider">
+            <table class="totals">
+                <tr><td class="muted">Subtotal:</td><td style="text-align:right">${fmt(t.subtotal)}</td></tr>
+                <tr><td class="muted">Tax (12% VAT):</td><td style="text-align:right">${fmt(t.taxAmount)}</td></tr>
+                <tr class="total-row"><td>TOTAL:</td><td style="text-align:right">${fmt(t.totalAmount)}</td></tr>
+                <tr><td class="muted">Amount Tendered:</td><td style="text-align:right">${fmt(t.amountTendered)}</td></tr>
+                <tr><td class="muted">Change:</td><td style="text-align:right;color:#059669;font-weight:bold">${fmt(t.changeAmount)}</td></tr>
+            </table>
+            <p class="footer">Thank you for your purchase!<br>This serves as your official receipt.</p>
+            <script>window.onload=function(){window.print();}<\/script>
+            </body></html>`;
+
+        const win = window.open('', '_blank', 'width=560,height=700,scrollbars=yes');
+        if (win) { win.document.write(html); win.document.close(); }
+    }
+
+    function renderPagination() {
+        const ul = document.getElementById('pagination');
+        if (totalPages <= 1) { ul.innerHTML = ''; return; }
+
+        let html = `<li class="page-item ${currentPage <= 1 ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="goToPage(${currentPage - 1});return false;">&#8249;</a></li>`;
+
+        const s = Math.max(1, currentPage - 2), e = Math.min(totalPages, currentPage + 2);
+        if (s > 1) {
+            html += `<li class="page-item"><a class="page-link" href="#" onclick="goToPage(1);return false;">1</a></li>`;
+            if (s > 2) html += `<li class="page-item disabled"><span class="page-link">&hellip;</span></li>`;
+        }
+        for (let i = s; i <= e; i++) {
+            html += `<li class="page-item ${i === currentPage ? 'active' : ''}">
+                <a class="page-link" href="#" onclick="goToPage(${i});return false;">${i}</a></li>`;
+        }
+        if (e < totalPages) {
+            if (e < totalPages - 1) html += `<li class="page-item disabled"><span class="page-link">&hellip;</span></li>`;
+            html += `<li class="page-item"><a class="page-link" href="#" onclick="goToPage(${totalPages});return false;">${totalPages}</a></li>`;
+        }
+        html += `<li class="page-item ${currentPage >= totalPages ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="goToPage(${currentPage + 1});return false;">&#8250;</a></li>`;
+
+        ul.innerHTML = html;
+    }
+
+    function goToPage(page) {
+        if (page >= 1 && page <= totalPages) {
+            currentPage = page;
+            loadDocuments();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }
+
+    function statusInfo(status) {
+        switch ((status || '').toLowerCase()) {
+            case 'completed': return { badge: 'bg-soft-success', label: 'Paid' };
+            case 'refunded':  return { badge: 'bg-soft-warning', label: 'Refunded' };
+            case 'cancelled': return { badge: 'bg-soft-danger',  label: 'Cancelled' };
+            default:          return { badge: 'bg-soft-secondary', label: status || 'Unknown' };
+        }
+    }
+
+    function paymentIcon(method) {
+        switch ((method || '').toLowerCase()) {
+            case 'cash':                        return 'fas fa-money-bill-wave';
+            case 'card': case 'credit':
+            case 'debit':                       return 'fas fa-credit-card';
+            case 'gcash': case 'maya':
+            case 'ewallet':                     return 'fas fa-mobile-alt';
+            case 'bank_transfer': case 'bank':
+            case 'transfer':                    return 'fas fa-university';
+            default:                            return 'fas fa-receipt';
+        }
+    }
+
+    function escHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+</script>
+}

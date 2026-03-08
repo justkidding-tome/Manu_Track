@@ -1,0 +1,315 @@
+﻿@{
+    ViewData["Title"] = "Analytics Dashboard";
+    var totalUsers = ViewData["TotalUsers"] as int? ?? 0;
+    var activeUsers = ViewData["ActiveUsers"] as int? ?? 0;
+    var activeRatio = totalUsers > 0 ? (activeUsers * 100 / totalUsers) : 0;
+}
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+
+<style>
+    :root {
+        --dash-bg: #f8fafc;
+        --card-border: #e2e8f0;
+        --primary: #2563eb;
+        --primary-soft: #eff6ff;
+        --success: #059669;
+        --success-soft: #ecfdf5;
+        --warning: #d97706;
+        --warning-soft: #fffbeb;
+        --danger: #dc2626;
+        --danger-soft: #fef2f2;
+        --text-heading: #0f172a;
+        --text-body: #475569;
+    }
+
+    /* Lock the body to prevent page scroll */
+    html, body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+    }
+
+    .analytics-wrapper {
+        background-color: var(--dash-bg);
+        font-family: 'Inter', sans-serif;
+        color: var(--text-body);
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 1.5rem;
+    }
+
+    .dashboard-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        max-width: 1600px;
+        margin: 0 auto;
+        width: 100%;
+    }
+
+    header {
+        flex: 0 0 auto;
+    }
+
+    /* Layout Sections */
+    .kpi-row {
+        flex: 0 0 auto;
+    }
+
+    .main-content-row {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .footer-reports {
+        flex: 0 0 auto;
+    }
+
+    /* Cards */
+    .kpi-card, .data-card, .report-action-card {
+        background: white;
+        border: 1px solid var(--card-border);
+        border-radius: 12px;
+        height: 100%;
+    }
+
+    .kpi-card {
+        padding: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .data-card {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .card-body-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1.25rem;
+    }
+
+    /* Typography & UI */
+    .dashboard-title {
+        color: var(--text-heading);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
+
+    .kpi-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #64748b;
+        margin-left: 0.75rem;
+    }
+
+    .kpi-value {
+        font-weight: 700;
+        color: var(--text-heading);
+        font-size: 1.5rem;
+        margin: 0.25rem 0;
+    }
+
+    .icon-box {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        font-size: 1.1rem;
+    }
+
+    .report-action-card {
+        padding: 0.75rem 1.25rem;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+
+        .report-action-card:hover {
+            border-color: var(--primary);
+            background: #fff;
+            transform: translateY(-2px);
+        }
+
+    .bg-primary-soft {
+        background: var(--primary-soft);
+    }
+
+    .bg-success-soft {
+        background: var(--success-soft);
+    }
+
+    .bg-warning-soft {
+        background: var(--warning-soft);
+    }
+
+    .bg-danger-soft {
+        background: var(--danger-soft);
+    }
+
+    .text-primary {
+        color: var(--primary) !important;
+    }
+
+    .text-success {
+        color: var(--success) !important;
+    }
+
+    .text-warning {
+        color: var(--warning) !important;
+    }
+
+    .text-danger {
+        color: var(--danger) !important;
+    }
+
+    /* Scrollbar Styling */
+    .card-body-scroll::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .card-body-scroll::-webkit-scrollbar-thumb {
+        background: #e2e8f0;
+        border-radius: 10px;
+    }
+</style>
+
+<div class="analytics-wrapper">
+    <div class="dashboard-container">
+
+        <header class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="dashboard-title h4 mb-0">System Analytics</h1>
+                <p class="text-secondary small mb-0">Operational Overview</p>
+            </div>
+            <button class="btn btn-sm btn-white border px-3 shadow-sm">
+                <i class="bi bi-download me-2"></i>Export All
+            </button>
+        </header>
+
+        <div class="row g-3 kpi-row">
+            <div class="col-md-3">
+                <div class="kpi-card shadow-sm">
+                    <div class="d-flex align-items-center mb-1">
+                        <div class="icon-box bg-primary-soft text-primary"><i class="bi bi-hammer"></i></div>
+                        <span class="kpi-label">Production</span>
+                    </div>
+                    <h2 class="kpi-value">@ViewData["TotalProductionOrders"]</h2>
+                    <span class="text-success small fw-bold"><i class="bi bi-arrow-up-short"></i> @ViewData["ProductionCompletion"]% Done</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="kpi-card shadow-sm">
+                    <div class="d-flex align-items-center mb-1">
+                        <div class="icon-box bg-success-soft text-success"><i class="bi bi-check2-circle"></i></div>
+                        <span class="kpi-label">Completed</span>
+                    </div>
+                    <h2 class="kpi-value">@ViewData["CompletedOrders"]</h2>
+                    <span class="text-muted small">Target fulfilled</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="kpi-card shadow-sm">
+                    <div class="d-flex align-items-center mb-1">
+                        <div class="icon-box bg-warning-soft text-warning"><i class="bi bi-clock-history"></i></div>
+                        <span class="kpi-label">Pending</span>
+                    </div>
+                    <h2 class="kpi-value">@ViewData["PendingOrders"]</h2>
+                    <span class="text-muted small">In production pipeline</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="kpi-card shadow-sm">
+                    <div class="d-flex align-items-center mb-1">
+                        <div class="icon-box bg-danger-soft text-danger"><i class="bi bi-box-seam"></i></div>
+                        <span class="kpi-label">Inventory</span>
+                    </div>
+                    <h2 class="kpi-value">@ViewData["TotalInventoryItems"]</h2>
+                    <span class="text-dark small fw-medium">@ViewData["TotalInventoryValue"] Value</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 main-content-row">
+            <div class="col-lg-8">
+                <div class="data-card shadow-sm">
+                    <div class="border-bottom d-flex justify-content-between align-items-center px-4 py-3">
+                        <h6 class="fw-bold m-0">Sales Performance</h6>
+                        <span class="small text-primary fw-semibold cursor-pointer">Last 7 Days</span>
+                    </div>
+                    <div class="card-body-scroll">
+                        <div class="row g-0 bg-light rounded-3 mb-4">
+                            <div class="col-6 border-end p-3">
+                                <label class="small text-muted d-block">Revenue</label>
+                                <h4 class="fw-bold mb-0">@ViewData["TotalSalesRevenue"]</h4>
+                            </div>
+                            <div class="col-6 p-3">
+                                <label class="small text-muted d-block">Avg. Ticket</label>
+                                <h4 class="fw-bold text-success mb-0">@ViewData["AverageSalesPerOrder"]</h4>
+                            </div>
+                        </div>
+                        <div class="rounded-3 border border-dashed py-5 text-center">
+                            <i class="bi bi-bar-chart text-light" style="font-size: 3rem;"></i>
+                            <p class="text-muted small">Chart visualization data stream active</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="data-card shadow-sm">
+                    <div class="border-bottom px-4 py-3">
+                        <h6 class="fw-bold m-0">User Activity</h6>
+                    </div>
+                    <div class="card-body-scroll">
+                        <div class="d-flex justify-content-between align-items-end mb-2">
+                            <h2 class="fw-bold mb-0">@ViewData["ActiveUsers"]</h2>
+                            <span class="badge bg-primary-soft text-primary">Live Now</span>
+                        </div>
+                        <p class="text-muted small mb-3">Total Registered: @ViewData["TotalUsers"]</p>
+                        <div class="progress mb-2" style="height: 8px; border-radius: 10px;">
+                            <div class="progress-bar bg-primary" style="width: @activeRatio%"></div>
+                        </div>
+                        <p class="small text-muted italic">@activeRatio% usage capacity utilized</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-reports">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="report-action-card d-flex align-items-center shadow-sm">
+                        <div class="icon-box bg-primary-soft text-primary me-3"><i class="bi bi-file-text"></i></div>
+                        <div class="flex-grow-1"><h6 class="small fw-bold mb-0">Production Log</h6></div>
+                        <i class="bi bi-chevron-right small text-muted"></i>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="report-action-card d-flex align-items-center shadow-sm">
+                        <div class="icon-box bg-success-soft text-success me-3"><i class="bi bi-box-seam"></i></div>
+                        <div class="flex-grow-1"><h6 class="small fw-bold mb-0">Inventory Audit</h6></div>
+                        <i class="bi bi-chevron-right small text-muted"></i>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="report-action-card d-flex align-items-center shadow-sm">
+                        <div class="icon-box bg-warning-soft text-warning me-3"><i class="bi bi-graph-up"></i></div>
+                        <div class="flex-grow-1"><h6 class="small fw-bold mb-0">Sales Analytics</h6></div>
+                        <i class="bi bi-chevron-right small text-muted"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

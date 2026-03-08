@@ -1,0 +1,419 @@
+﻿@{
+    ViewData["Title"] = "Stock In / Stock Out";
+}
+
+<style>
+    :root {
+        --brand-primary: #2563eb;
+        --brand-success: #059669;
+        --brand-danger: #dc2626;
+        --brand-warning: #d97706;
+        --bg-light: #f8fafc;
+        --text-muted: #64748b;
+    }
+
+    body {
+        background-color: var(--bg-light);
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .card {
+        border: 1px solid rgba(0,0,0,.05);
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+
+    .form-control, .form-select {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 0.6rem;
+        font-size: 0.9rem;
+    }
+
+        .form-control:focus {
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+    .btn {
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+
+    .btn-sm {
+        padding: 0.5rem 1rem;
+    }
+
+    .tab-content {
+        padding: 2rem 0;
+    }
+
+    .form-section {
+        margin-bottom: 2rem;
+    }
+
+    .form-section-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 2px solid #f1f5f9;
+    }
+</style>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1 text-slate-900">Stock In / Stock Out</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item small"><a href="@Url.Action("Dashboard", "Inventory")" class="text-decoration-none">Dashboard</a></li>
+                    <li class="breadcrumb-item small active">Stock Transactions</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("ProductManagement", "Inventory")" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-box me-2"></i>Manage Products
+            </a>
+            <a href="@Url.Action("StockMovementHistory", "Inventory")" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-history me-2"></i>View History
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card overflow-hidden">
+        <ul class="nav nav-tabs border-bottom" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="stockInTab" data-bs-toggle="tab" data-bs-target="#stockInContent" type="button" role="tab">
+                    <i class="fas fa-plus-circle text-success me-2"></i>Stock In (Receive)
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="stockOutTab" data-bs-toggle="tab" data-bs-target="#stockOutContent" type="button" role="tab">
+                    <i class="fas fa-minus-circle text-danger me-2"></i>Stock Out (Issue)
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="stockInContent" role="tabpanel" tabindex="0">
+                <div class="card-body p-5">
+                    <form asp-action="StockIn" method="post">
+                        <div class="row justify-content-center">
+                            <div class="col-lg-10">
+                                <div class="form-section">
+                                    <div class="form-section-title">Product Details</div>
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <label class="form-label small fw-semibold">Product Name</label>
+                                            <select class="form-select" id="stockInProduct" name="ProductId" required>
+                                                <option value="">-- Select a product --</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label small fw-semibold">Product Description</label>
+                                            <div class="form-control" id="productDescription" style="background-color: #f8f9fa; height: auto; min-height: 60px; display: flex; align-items: center; color: #6c757d;">
+                                                <span>Select a product to view description</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold">Unit Price (₱)</label>
+                                            <input type="number" class="form-control" id="productPrice" disabled placeholder="0.00">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold">Quantity</label>
+                                            <input type="number" class="form-control" name="Quantity" min="1" required placeholder="0">
+                                        </div>
+                                        <input type="hidden" id="hiddenPrice" name="Price" value="0">
+                                    </div>
+                                </div>
+
+                                <div class="form-section">
+                                    <label class="form-label small fw-semibold">Additional Notes (Optional)</label>
+                                    <textarea class="form-control" name="Notes" rows="2" placeholder="Add any additional notes..."></textarea>
+                                </div>
+
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button type="reset" class="btn btn-outline-secondary">Clear</button>
+                                    <button type="submit" class="btn btn-success px-4">
+                                        <i class="fas fa-check me-2"></i>Complete Stock In
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="stockOutContent" role="tabpanel" tabindex="0">
+                <div class="card-body p-5">
+                    <form asp-action="StockOut" method="post">
+                        <div class="row justify-content-center">
+                            <div class="col-lg-10">
+                                <div class="form-section">
+                                    <div class="form-section-title">Product Details</div>
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <label class="form-label small fw-semibold">Select Product</label>
+                                            <select class="form-select" id="stockOutProduct" name="ProductId" required>
+                                                <option value="">-- Select a product --</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold">Available Quantity</label>
+                                            <input type="text" class="form-control" id="availableQuantity" disabled placeholder="0">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold">Quantity to Issue</label>
+                                            <input type="number" class="form-control" name="Quantity" min="1" required placeholder="0">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-section">
+                                    <div class="form-section-title">Recipient Information</div>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold">Department / Team</label>
+                                            <select class="form-select" name="Department" required>
+                                                <option value="">-- Select department --</option>
+                                                <option value="Manufacturing">Manufacturing</option>
+                                                <option value="Quality">Quality Control</option>
+                                                <option value="Sales">Sales</option>
+                                                <option value="Packaging">Packaging</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-semibold">Recipient Name</label>
+                                            <input type="text" class="form-control" name="RecipientName" required placeholder="Employee name">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-section">
+                                    <label class="form-label small fw-semibold">Reason for Issuance</label>
+                                    <textarea class="form-control" name="Notes" rows="3" placeholder="e.g., Production order #123, Quality testing, etc."></textarea>
+                                </div>
+
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button type="reset" class="btn btn-outline-secondary">Clear</button>
+                                    <button type="submit" class="btn btn-danger px-4">
+                                        <i class="fas fa-check me-2"></i>Complete Stock Out
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- No Products Alert Modal -->
+<div class="modal fade" id="noProductsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-warning bg-opacity-10 border-0">
+                <h5 class="modal-title fw-bold"><i class="fas fa-exclamation-triangle text-warning me-2"></i>No Products Available</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="mb-3">No products are available for Stock In/Out. This could mean:</p>
+                <ul class="mb-4">
+                    <li>No products have been added yet</li>
+                    <li>Products exist but aren't linked to inventory</li>
+                </ul>
+                <p class="fw-semibold">What would you like to do?</p>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-outline-secondary" onclick="syncProductsToInventory()">
+                    <i class="fas fa-sync me-1"></i> Sync Products
+                </button>
+                <a href="@Url.Action("ProductManagement", "Inventory")" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i> Add Products
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let allProducts = [];
+
+    // Load products on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadProducts();
+    });
+
+    // Sync products to inventory
+    function syncProductsToInventory() {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('noProductsModal'));
+        
+        fetch('@Url.Action("SyncProductsToInventory", "Inventory")', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                if (result.syncedCount > 0) {
+                    alert(`Synced ${result.syncedCount} products to inventory. Reloading...`);
+                    if (modal) modal.hide();
+                    loadProducts();
+                } else {
+                    alert('No products to sync. Please add products first.');
+                }
+            } else {
+                alert('Error: ' + result.message);
+            }
+        })
+        .catch(error => {
+            console.error('Sync error:', error);
+            alert('Error syncing products. Please try again.');
+        });
+    }
+
+    // Load products from API
+    function loadProducts() {
+        fetch('@Url.Action("GetInventoryProducts", "Inventory")')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.error) {
+                    console.error('API Error:', data.error);
+                    alert('Error loading products: ' + data.error);
+                    return;
+                }
+                if (!Array.isArray(data)) {
+                    console.error('Unexpected data format:', data);
+                    alert('Error: Unexpected response format from server');
+                    return;
+                }
+                allProducts = data;
+                console.log('Products loaded successfully:', allProducts.length, 'items');
+                populateStockInDropdown();
+                populateStockOutDropdown();
+            })
+            .catch(error => {
+                console.error('Error loading products:', error);
+                alert('Error loading products: ' + error.message + '. Please refresh the page.');
+            });
+    }
+
+    // Populate Stock In product dropdown
+    function populateStockInDropdown() {
+        const select = document.getElementById('stockInProduct');
+        select.innerHTML = '<option value="">-- Select a product --</option>';
+        
+        if (!allProducts || allProducts.length === 0) {
+            console.warn('No products available to populate Stock In dropdown');
+            select.innerHTML = '<option value="">-- No products available --</option>';
+            // Show the no products modal
+            const noProductsModal = new bootstrap.Modal(document.getElementById('noProductsModal'));
+            noProductsModal.show();
+            return;
+        }
+        
+        allProducts.forEach(product => {
+            const option = document.createElement('option');
+            option.value = product.id;
+            option.text = `${product.name} (${product.category}) - Stock: ${product.quantity}`;
+            option.dataset.price = product.price;
+            option.dataset.description = product.description || 'No description available';
+            select.appendChild(option);
+        });
+
+        // Add event listener for Stock In product selection
+        select.addEventListener('change', function() {
+            updateStockInProductDetails();
+        });
+    }
+
+    // Populate Stock Out product dropdown
+    function populateStockOutDropdown() {
+        const select = document.getElementById('stockOutProduct');
+        select.innerHTML = '<option value="">-- Select a product --</option>';
+        
+        if (!allProducts || allProducts.length === 0) {
+            console.warn('No products available to populate Stock Out dropdown');
+            return;
+        }
+        
+        allProducts.forEach(product => {
+            const option = document.createElement('option');
+            option.value = product.id;
+            option.text = `${product.name} - Available: ${product.quantity} units`;
+            option.dataset.quantity = product.quantity;
+            select.appendChild(option);
+        });
+
+        // Add event listener for Stock Out product selection
+        select.addEventListener('change', function() {
+            updateAvailableQuantity();
+        });
+    }
+
+    // Update product details when Stock In product is selected
+    function updateStockInProductDetails() {
+        const select = document.getElementById('stockInProduct');
+        const descriptionDiv = document.getElementById('productDescription');
+        const priceInput = document.getElementById('productPrice');
+        const hiddenPrice = document.getElementById('hiddenPrice');
+        
+        if (select.value) {
+            const selectedOption = select.options[select.selectedIndex];
+            const price = selectedOption.dataset.price;
+            const description = selectedOption.dataset.description;
+            
+            // Update description display
+            descriptionDiv.innerHTML = `<span>${description}</span>`;
+            
+            // Update price display and hidden field
+            priceInput.value = parseFloat(price).toFixed(2);
+            hiddenPrice.value = parseFloat(price).toFixed(2);
+        } else {
+            descriptionDiv.innerHTML = '<span style="color: #6c757d;">Select a product to view description</span>';
+            priceInput.value = '';
+            hiddenPrice.value = '0';
+        }
+    }
+
+    // Update available quantity when Stock Out product is selected
+    function updateAvailableQuantity() {
+        const select = document.getElementById('stockOutProduct');
+        const availableQtyInput = document.getElementById('availableQuantity');
+        
+        if (select.value) {
+            const product = allProducts.find(p => p.id == select.value);
+            if (product) {
+                availableQtyInput.value = product.quantity;
+            }
+        } else {
+            availableQtyInput.value = '';
+        }
+    }
+</script>

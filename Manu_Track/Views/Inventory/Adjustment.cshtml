@@ -1,0 +1,451 @@
+@{
+    ViewData["Title"] = "Stock Adjustment";
+}
+
+<style>
+    :root {
+        --brand-primary: #2563eb;
+        --brand-success: #059669;
+        --brand-danger: #dc2626;
+        --brand-warning: #d97706;
+        --bg-light: #f8fafc;
+        --text-muted: #64748b;
+    }
+
+    body {
+        background-color: var(--bg-light);
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .card {
+        border: 1px solid rgba(0,0,0,.05);
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+
+    .form-control, .form-select {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 0.6rem;
+        font-size: 0.9rem;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--brand-primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .btn {
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+
+    .btn-sm {
+        padding: 0.5rem 1rem;
+    }
+
+    .adjustment-type-card {
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 2px solid transparent;
+    }
+
+    .adjustment-type-card:hover {
+        border-color: var(--brand-primary);
+    }
+
+    .adjustment-type-card.selected {
+        border-color: var(--brand-primary);
+        background-color: #eff6ff;
+    }
+
+    .quantity-change {
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+
+    .quantity-change.positive { color: var(--brand-success); }
+    .quantity-change.negative { color: var(--brand-danger); }
+    .quantity-change.neutral { color: var(--text-muted); }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1 text-slate-900">Stock Adjustment</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item small"><a href="@Url.Action("Dashboard", "Inventory")" class="text-decoration-none">Dashboard</a></li>
+                    <li class="breadcrumb-item small active">Adjustment</li>
+                </ol>
+            </nav>
+        </div>
+        <a href="@Url.Action("StockMovementHistory", "Inventory")" class="btn btn-secondary btn-sm shadow-sm">
+            <i class="fas fa-arrow-left me-2"></i>Back to Movements
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-light border-bottom">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-sliders-h me-2"></i>Adjust Stock Level</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" asp-action="StockAdjustment" id="adjustmentForm">
+                        <!-- Adjustment Type Selection -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Adjustment Type</label>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="card adjustment-type-card p-3 text-center" data-type="Physical Count">
+                                        <i class="fas fa-clipboard-check fa-2x text-primary mb-2"></i>
+                                        <div class="fw-bold">Physical Count</div>
+                                        <small class="text-muted">Inventory reconciliation</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card adjustment-type-card p-3 text-center" data-type="Damage/Loss">
+                                        <i class="fas fa-box-open fa-2x text-danger mb-2"></i>
+                                        <div class="fw-bold">Damage/Loss</div>
+                                        <small class="text-muted">Damaged or lost items</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card adjustment-type-card p-3 text-center" data-type="Correction">
+                                        <i class="fas fa-edit fa-2x text-warning mb-2"></i>
+                                        <div class="fw-bold">Correction</div>
+                                        <small class="text-muted">Data entry correction</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" name="AdjustmentType" id="adjustmentType" value="Physical Count" required>
+                        </div>
+
+                        <!-- Product Selection -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Product <span class="text-danger">*</span></label>
+                            <select class="form-select" name="ProductId" id="productSelect" required>
+                                <option value="">Select a product...</option>
+                            </select>
+                        </div>
+
+                        <!-- Quantity Fields -->
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-semibold">Current Quantity</label>
+                                <input type="number" class="form-control bg-light" id="currentQty" disabled readonly>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-semibold">New Quantity <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" name="AdjustedQuantity" id="adjustedQty" min="0" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-semibold">Difference</label>
+                                <div class="form-control bg-light d-flex align-items-center justify-content-center">
+                                    <span class="quantity-change neutral" id="quantityDiff">0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Reason -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Reason for Adjustment <span class="text-danger">*</span></label>
+                            <textarea class="form-control" name="Reason" id="reason" rows="3" 
+                                placeholder="Describe why this adjustment is being made..." required></textarea>
+                            <small class="text-muted">Be specific - this will be recorded in the audit trail.</small>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="button" class="btn btn-outline-secondary" onclick="resetForm()">
+                                <i class="fas fa-undo me-1"></i>Clear
+                            </button>
+                            <button type="submit" class="btn btn-warning" id="submitBtn" disabled>
+                                <i class="fas fa-check me-2"></i>Record Adjustment
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Recent Adjustments History -->
+            <div class="card">
+                <div class="card-header bg-light border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-history me-2"></i>Recent Adjustments</h5>
+                    <button class="btn btn-sm btn-outline-primary" onclick="loadAdjustmentHistory()">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="bg-light">
+                            <tr class="text-muted small text-uppercase">
+                                <th class="ps-4">Product</th>
+                                <th>Type</th>
+                                <th>Qty Change</th>
+                                <th>Adjusted By</th>
+                                <th class="pe-4">Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adjustmentHistoryBody">
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    <span class="spinner-border spinner-border-sm me-2"></span>
+                                    Loading adjustment history...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Info Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-light border-bottom">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-info-circle me-2"></i>Adjustment Info</h5>
+                </div>
+                <div class="card-body p-4">
+                    <p class="text-muted small mb-3">
+                        Use this form to adjust stock levels for discrepancies found during inventory counts, damage reports, or corrections.
+                    </p>
+                    <div class="alert alert-warning small mb-3">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Important:</strong> All adjustments are logged and tracked for audit purposes. Ensure accuracy before submitting.
+                    </div>
+                    <hr>
+                    <h6 class="fw-bold mb-2">When to use:</h6>
+                    <ul class="small text-muted ps-3">
+                        <li><strong>Physical Count:</strong> After manual inventory check</li>
+                        <li><strong>Damage/Loss:</strong> Items damaged, expired, or lost</li>
+                        <li><strong>Correction:</strong> Fix previous data entry errors</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Product Details Card -->
+            <div class="card" id="productDetailsCard" style="display: none;">
+                <div class="card-header bg-light border-bottom">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-box me-2"></i>Product Details</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-2">
+                        <small class="text-muted text-uppercase">Product Name</small>
+                        <div class="fw-bold" id="detailName">-</div>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted text-uppercase">Category</small>
+                        <div id="detailCategory">-</div>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted text-uppercase">Location</small>
+                        <div id="detailLocation">-</div>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted text-uppercase">Unit Cost</small>
+                        <div id="detailUnitCost">-</div>
+                    </div>
+                    <div class="mb-0">
+                        <small class="text-muted text-uppercase">Current Stock Value</small>
+                        <div class="fw-bold text-primary" id="detailStockValue">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let inventoryProducts = [];
+
+    document.addEventListener('DOMContentLoaded', function () {
+        loadProducts();
+        loadAdjustmentHistory();
+        setupAdjustmentTypeCards();
+        setupQuantityChangeListener();
+    });
+
+    async function loadProducts() {
+        try {
+            const response = await fetch('@Url.Action("GetInventoryProducts", "Inventory")');
+            const data = await response.json();
+            inventoryProducts = data;
+
+            const select = document.getElementById('productSelect');
+            select.innerHTML = '<option value="">Select a product...</option>';
+
+            data.forEach(product => {
+                const option = document.createElement('option');
+                option.value = product.productId;
+                option.textContent = `${product.name} (Current: ${product.quantity})`;
+                option.dataset.quantity = product.quantity;
+                option.dataset.category = product.category;
+                option.dataset.location = product.location;
+                option.dataset.price = product.price;
+                option.dataset.name = product.name;
+                select.appendChild(option);
+            });
+
+            select.addEventListener('change', onProductChange);
+        } catch (error) {
+            console.error('Error loading products:', error);
+        }
+    }
+
+    function onProductChange() {
+        const select = document.getElementById('productSelect');
+        const selectedOption = select.options[select.selectedIndex];
+
+        if (selectedOption.value) {
+            const quantity = parseInt(selectedOption.dataset.quantity);
+            const price = parseFloat(selectedOption.dataset.price);
+
+            document.getElementById('currentQty').value = quantity;
+            document.getElementById('adjustedQty').value = quantity;
+            document.getElementById('quantityDiff').textContent = '0';
+            document.getElementById('quantityDiff').className = 'quantity-change neutral';
+
+            // Show product details
+            document.getElementById('productDetailsCard').style.display = 'block';
+            document.getElementById('detailName').textContent = selectedOption.dataset.name;
+            document.getElementById('detailCategory').textContent = selectedOption.dataset.category;
+            document.getElementById('detailLocation').textContent = selectedOption.dataset.location || 'N/A';
+            document.getElementById('detailUnitCost').textContent = formatCurrency(price);
+            document.getElementById('detailStockValue').textContent = formatCurrency(quantity * price);
+
+            document.getElementById('submitBtn').disabled = false;
+        } else {
+            document.getElementById('currentQty').value = '';
+            document.getElementById('adjustedQty').value = '';
+            document.getElementById('quantityDiff').textContent = '0';
+            document.getElementById('productDetailsCard').style.display = 'none';
+            document.getElementById('submitBtn').disabled = true;
+        }
+    }
+
+    function setupQuantityChangeListener() {
+        document.getElementById('adjustedQty').addEventListener('input', function () {
+            const current = parseInt(document.getElementById('currentQty').value) || 0;
+            const adjusted = parseInt(this.value) || 0;
+            const diff = adjusted - current;
+
+            const diffEl = document.getElementById('quantityDiff');
+            if (diff > 0) {
+                diffEl.textContent = `+${diff}`;
+                diffEl.className = 'quantity-change positive';
+            } else if (diff < 0) {
+                diffEl.textContent = diff;
+                diffEl.className = 'quantity-change negative';
+            } else {
+                diffEl.textContent = '0';
+                diffEl.className = 'quantity-change neutral';
+            }
+
+            // Update stock value preview
+            const select = document.getElementById('productSelect');
+            const selectedOption = select.options[select.selectedIndex];
+            if (selectedOption.value) {
+                const price = parseFloat(selectedOption.dataset.price);
+                document.getElementById('detailStockValue').textContent = formatCurrency(adjusted * price);
+            }
+        });
+    }
+
+    function setupAdjustmentTypeCards() {
+        const cards = document.querySelectorAll('.adjustment-type-card');
+        cards.forEach(card => {
+            card.addEventListener('click', function () {
+                cards.forEach(c => c.classList.remove('selected'));
+                this.classList.add('selected');
+                document.getElementById('adjustmentType').value = this.dataset.type;
+            });
+        });
+        // Select first by default
+        cards[0]?.classList.add('selected');
+    }
+
+    async function loadAdjustmentHistory() {
+        try {
+            const response = await fetch('@Url.Action("GetAdjustmentHistory", "Inventory")');
+            const result = await response.json();
+
+            const tbody = document.getElementById('adjustmentHistoryBody');
+
+            if (!result.success || !result.data || result.data.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="text-center py-4 text-muted">
+                            <i class="fas fa-inbox me-2"></i>No adjustments recorded yet
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = result.data.map(adj => {
+                const typeClass = adj.transactionType.includes('IN') ? 'text-success' : 'text-danger';
+                const typeIcon = adj.transactionType.includes('IN') ? 'fa-plus' : 'fa-minus';
+                return `
+                    <tr>
+                        <td class="ps-4 fw-semibold">${escapeHtml(adj.productName)}</td>
+                        <td><span class="badge bg-light text-dark">${extractAdjustmentType(adj.reason)}</span></td>
+                        <td class="${typeClass}">
+                            <i class="fas ${typeIcon} me-1"></i>${adj.quantity}
+                        </td>
+                        <td class="small">${escapeHtml(adj.adjustedBy)}</td>
+                        <td class="pe-4 small text-muted">${adj.adjustedDate}</td>
+                    </tr>`;
+            }).join('');
+        } catch (error) {
+            console.error('Error loading adjustment history:', error);
+        }
+    }
+
+    function extractAdjustmentType(reason) {
+        const match = reason.match(/\[([^\]]+)\]/);
+        return match ? match[1] : 'Adjustment';
+    }
+
+    function resetForm() {
+        document.getElementById('adjustmentForm').reset();
+        document.getElementById('currentQty').value = '';
+        document.getElementById('adjustedQty').value = '';
+        document.getElementById('quantityDiff').textContent = '0';
+        document.getElementById('quantityDiff').className = 'quantity-change neutral';
+        document.getElementById('productDetailsCard').style.display = 'none';
+        document.getElementById('submitBtn').disabled = true;
+
+        const cards = document.querySelectorAll('.adjustment-type-card');
+        cards.forEach(c => c.classList.remove('selected'));
+        cards[0]?.classList.add('selected');
+        document.getElementById('adjustmentType').value = 'Physical Count';
+    }
+
+    function formatCurrency(value) {
+        return '?' + parseFloat(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text || '';
+        return div.innerHTML;
+    }
+</script>
+}

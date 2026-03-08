@@ -1,0 +1,145 @@
+﻿@{
+    ViewData["Title"] = "Sales Management";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    
+    var totalRevenue = ViewBag.TotalRevenue ?? 0m;
+    var totalOrders = ViewBag.TotalOrders ?? 0;
+    var thisMonthRevenue = ViewBag.ThisMonthRevenue ?? 0m;
+    var avgOrderValue = ViewBag.AvgOrderValue ?? 0m;
+    var recentSales = ViewBag.RecentSales as List<Manu_Track.Models.SaleTransaction> ?? new List<Manu_Track.Models.SaleTransaction>();
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">Sales Management</h1>
+            <p class="text-muted small mt-1">Manage and monitor all sales orders and revenue</p>
+        </div>
+        <button class="btn btn-primary shadow-sm" onclick="location.href='@Url.Action("SalesMonitoring", "Admin")'">
+            <i class="fas fa-chart-line fa-sm text-white-50 me-2"></i>View Analytics
+        </button>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 border-0 py-2 shadow-sm" style="border-left: 4px solid #0d6efd !important;">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="font-weight-bold text-primary text-uppercase mb-1 text-xs">Total Sales</div>
+                            <div class="h5 font-weight-bold mb-0 text-gray-800">₱@string.Format("{0:N0}", totalRevenue)</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-peso-sign fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 border-0 py-2 shadow-sm" style="border-left: 4px solid #198754 !important;">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="font-weight-bold text-success text-uppercase mb-1 text-xs">Total Orders</div>
+                            <div class="h5 font-weight-bold mb-0 text-gray-800">@totalOrders</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-cart-check fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 border-0 py-2 shadow-sm" style="border-left: 4px solid #0dcaf0 !important;">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="font-weight-bold text-info text-uppercase mb-1 text-xs">This Month</div>
+                            <div class="h5 font-weight-bold mb-0 text-gray-800">₱@string.Format("{0:N0}", thisMonthRevenue)</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 border-0 py-2 shadow-sm" style="border-left: 4px solid #ffc107 !important;">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="font-weight-bold text-warning text-uppercase mb-1 text-xs">Average Order</div>
+                            <div class="h5 font-weight-bold mb-0 text-gray-800">₱@string.Format("{0:N2}", avgOrderValue)</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-bar fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center bg-white py-3">
+            <h6 class="font-weight-bold text-primary m-0">Recent Sales Transactions</h6>
+            <button class="btn btn-sm btn-outline-primary" onclick="location.href='@Url.Action("NewSale", "Sales")'">
+                <i class="fas fa-plus me-1"></i>New Sale
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table-hover mb-0 table align-middle">
+                    <thead class="table-light text-muted small text-uppercase">
+                        <tr>
+                            <th>Transaction #</th>
+                            <th>Customer</th>
+                            <th>Items</th>
+                            <th>Total Amount</th>
+                            <th>Payment</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (recentSales.Count > 0)
+                        {
+                            @foreach (var sale in recentSales)
+                            {
+                                var statusClass = sale.Status == "Completed" ? "bg-success" : 
+                                                 sale.Status == "Refunded" ? "bg-warning" : "bg-secondary";
+                                var itemCount = sale.SaleItems?.Count ?? 0;
+                                <tr>
+                                    <td class="fw-medium">@sale.TransactionNumber</td>
+                                    <td>@sale.CustomerName</td>
+                                    <td><span class="badge bg-info">@itemCount items</span></td>
+                                    <td class="fw-bold">₱@sale.TotalAmount.ToString("N2")</td>
+                                    <td><span class="badge bg-light text-dark">@sale.PaymentMethod.ToUpper()</span></td>
+                                    <td>@sale.TransactionDate.ToString("MMM dd, yyyy HH:mm")</td>
+                                    <td>
+                                        <span class="badge @statusClass">@sale.Status</span>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7" class="py-5 text-center">
+                                    <i class="fas fa-inbox fa-3x mb-3 text-gray-300"></i>
+                                    <p class="text-muted mb-0">No sales transactions available.</p>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

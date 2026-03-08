@@ -1,0 +1,247 @@
+﻿@{
+    ViewData["Title"] = "Task Overview";
+}
+
+<div class="container py-4">
+<div class="row align-items-end mb-4">
+    <div class="col">
+        <h1 class="fw-bold mb-1 tracking-tight">Task Overview</h1>
+        <p class="text-secondary mb-0">View assigned tasks per department</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+        <div class="col-lg-3">
+            <div class="stats-card h-100 border-0 p-4 shadow-sm">
+                <p class="text-secondary fw-medium mb-2">Total Tasks</p>
+                <h2 class="fw-bold mb-0">156</h2>
+            </div>
+        </div>
+        <div class="col-lg-3">
+            <div class="stats-card h-100 border-0 p-4 shadow-sm">
+                <p class="text-secondary fw-medium mb-2">Completed</p>
+                <h2 class="fw-bold text-success mb-0">98</h2>
+            </div>
+        </div>
+        <div class="col-lg-3">
+            <div class="stats-card h-100 border-0 p-4 shadow-sm">
+                <p class="text-secondary fw-medium mb-2">In Progress</p>
+                <h2 class="fw-bold text-warning mb-0">45</h2>
+            </div>
+        </div>
+        <div class="col-lg-3">
+            <div class="stats-card h-100 border-0 p-4 shadow-sm">
+                <p class="text-secondary fw-medium mb-2">Pending</p>
+                <h2 class="fw-bold text-danger mb-0">13</h2>
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="production-tab" data-bs-toggle="tab" data-bs-target="#production" type="button" role="tab">
+                <i class="bi bi-hammer"></i> Production
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="quality-tab" data-bs-toggle="tab" data-bs-target="#quality" type="button" role="tab">
+                <i class="bi bi-check-circle"></i> Quality Control
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="logistics-tab" data-bs-toggle="tab" data-bs-target="#logistics" type="button" role="tab">
+                <i class="bi bi-box-seam"></i> Logistics
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="sales-tab" data-bs-toggle="tab" data-bs-target="#sales" type="button" role="tab">
+                <i class="bi bi-handshake"></i> Sales
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="production" role="tabpanel">
+            <h5 class="fw-bold text-dark mb-3">Production Department Tasks</h5>
+            <div class="table-responsive">
+                <table class="table-hover table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Task ID</th>
+                            <th>Task Description</th>
+                            <th>Assigned To</th>
+                            <th>Due Date</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>#TSK001</td>
+                            <td>Setup Production Line A</td>
+                            <td>John Smith</td>
+                            <td>2025-02-12</td>
+                            <td><span class="badge bg-danger-subtle text-danger border-danger border">High</span></td>
+                            <td><span class="badge bg-warning-subtle text-warning border-warning border">In Progress</span></td>
+                        </tr>
+                        <tr>
+                            <td>#TSK002</td>
+                            <td>Maintenance Check - Line B</td>
+                            <td>Mike Johnson</td>
+                            <td>2025-02-15</td>
+                            <td><span class="badge bg-warning-subtle text-warning border-warning border">Medium</span></td>
+                            <td><span class="badge bg-info-subtle text-info border-info border">Pending</span></td>
+                        </tr>
+                        <tr>
+                            <td>#TSK003</td>
+                            <td>Material Inspection</td>
+                            <td>Sarah Williams</td>
+                            <td>2025-02-11</td>
+                            <td><span class="badge bg-danger-subtle text-danger border-danger border">High</span></td>
+                            <td><span class="badge bg-success-subtle text-success border-success border">Completed</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="quality" role="tabpanel">
+            <h5 class="fw-bold text-dark mb-3">Quality Control Department Tasks</h5>
+            <div class="table-responsive">
+                <table class="table-hover table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Task ID</th>
+                            <th>Task Description</th>
+                            <th>Assigned To</th>
+                            <th>Due Date</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>#TSK004</td>
+                            <td>Product Testing - Batch 001</td>
+                            <td>Emma Brown</td>
+                            <td>2025-02-13</td>
+                            <td><span class="badge bg-danger-subtle text-danger border-danger border">High</span></td>
+                            <td><span class="badge bg-warning-subtle text-warning border-warning border">In Progress</span></td>
+                        </tr>
+                        <tr>
+                            <td>#TSK005</td>
+                            <td>Certification Review</td>
+                            <td>Alex Miller</td>
+                            <td>2025-02-14</td>
+                            <td><span class="badge bg-warning-subtle text-warning border-warning border">Medium</span></td>
+                            <td><span class="badge bg-info-subtle text-info border-info border">Pending</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="logistics" role="tabpanel">
+            <h5 class="fw-bold text-dark mb-3">Logistics Department Tasks</h5>
+            <div class="table-responsive">
+                <table class="table-hover table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Task ID</th>
+                            <th>Task Description</th>
+                            <th>Assigned To</th>
+                            <th>Due Date</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>#TSK006</td>
+                            <td>Ship Order #ORD001</td>
+                            <td>Tom Davis</td>
+                            <td>2025-02-12</td>
+                            <td><span class="badge bg-danger-subtle text-danger border-danger border">High</span></td>
+                            <td><span class="badge bg-warning-subtle text-warning border-warning border">In Progress</span></td>
+                        </tr>
+                        <tr>
+                            <td>#TSK007</td>
+                            <td>Warehouse Organization</td>
+                            <td>Lisa Anderson</td>
+                            <td>2025-02-16</td>
+                            <td><span class="badge bg-warning-subtle text-warning border-warning border">Medium</span></td>
+                            <td><span class="badge bg-info-subtle text-info border-info border">Pending</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="sales" role="tabpanel">
+            <h5 class="fw-bold text-dark mb-3">Sales Department Tasks</h5>
+            <div class="table-responsive">
+                <table class="table-hover table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Task ID</th>
+                            <th>Task Description</th>
+                            <th>Assigned To</th>
+                            <th>Due Date</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>#TSK008</td>
+                            <td>Follow-up Client XYZ</td>
+                            <td>Robert Taylor</td>
+                            <td>2025-02-11</td>
+                            <td><span class="badge bg-danger-subtle text-danger border-danger border">High</span></td>
+                            <td><span class="badge bg-success-subtle text-success border-success border">Completed</span></td>
+                        </tr>
+                        <tr>
+                            <td>#TSK009</td>
+                            <td>Prepare Sales Proposal</td>
+                            <td>Jessica Lee</td>
+                            <td>2025-02-15</td>
+                            <td><span class="badge bg-warning-subtle text-warning border-warning border">Medium</span></td>
+                            <td><span class="badge bg-warning-subtle text-warning border-warning border">In Progress</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stats-card {
+        background: white;
+        border-radius: 12px;
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.05) !important;
+    }
+
+    .nav-tabs .nav-link {
+        color: #6c757d;
+        border: none;
+        border-bottom: 3px solid transparent;
+        transition: all 0.2s;
+    }
+
+    .nav-tabs .nav-link:hover {
+        color: #495057;
+        border-color: transparent;
+    }
+
+    .nav-tabs .nav-link.active {
+        color: #0d6efd;
+        border-bottom-color: #0d6efd;
+        background-color: transparent;
+    }
+</style>

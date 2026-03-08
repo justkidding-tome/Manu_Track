@@ -1,0 +1,265 @@
+﻿@{
+    ViewData["Title"] = "Quality Control";
+}
+
+<div class="container py-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-5">
+        <div>
+            <h1 class="h3 fw-bold text-dark mb-1">Quality Control</h1>
+            <p class="text-secondary mb-0">Monitor production integrity and certify batch releases.</p>
+        </div>
+        <div class="mt-md-0 mt-3">
+            <a href="@Url.Action("Dashboard", "Manufacturer")" class="btn btn-white btn-sm border shadow-sm">
+                <i class="fas fa-chevron-left me-2"></i>Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="stat-card rounded-4 border bg-white p-4 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-uppercase text-muted small fw-semibold ls-wider">Total Inspected</span>
+                        <h2 class="fw-bold mb-0 mt-1">156</h2>
+                    </div>
+                    <div class="icon-shape bg-primary-soft text-primary">
+                        <i class="fas fa-clipboard-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card rounded-4 border bg-white p-4 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-uppercase text-muted small fw-semibold ls-wider">Passed Units</span>
+                        <h2 class="fw-bold text-success mb-0 mt-1">148</h2>
+                    </div>
+                    <div class="icon-shape bg-success-soft text-success">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card rounded-4 border bg-white p-4 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-uppercase text-muted small fw-semibold ls-wider">Failure Rate</span>
+                        <h2 class="fw-bold text-danger mb-0 mt-1">5.1%</h2>
+                    </div>
+                    <div class="icon-shape bg-danger-soft text-danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card rounded-4 overflow-hidden border-0 shadow-sm">
+        <div class="card-header border-bottom-0 bg-white p-4">
+            <div class="d-flex align-items-center justify-content-between">
+                <h5 class="fw-bold mb-0">Inspection Queue</h5>
+                <span class="badge bg-light text-dark fw-medium border px-3 py-2">
+                    <i class="fas fa-sync-alt fa-spin text-primary me-2"></i>Live Updates
+                </span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="mb-0 table align-middle">
+                <thead class="bg-light border-top">
+                    <tr class="text-muted small text-uppercase">
+                        <th class="py-3 ps-4">Batch / Product</th>
+                        <th class="py-3">Quantity</th>
+                        <th class="py-3">Production Date</th>
+                        <th class="py-3">Status</th>
+                        <th class="py-3 pe-4 text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="ps-4">
+                            <div class="fw-semibold text-dark">Widget Alpha-X</div>
+                            <small class="text-muted font-monospace">#BATCH-001</small>
+                        </td>
+                        <td><span class="fw-bold">50</span> <small class="text-muted">units</small></td>
+                        <td>Feb 09, 2025</td>
+                        <td>
+                            <span class="status-dot bg-warning"></span>
+                            <span class="small fw-medium text-warning">Awaiting Review</span>
+                        </td>
+                        <td class="pe-4 text-end">
+                            <div class="btn-group rounded-3 overflow-hidden shadow-sm">
+                                <button class="btn btn-white btn-sm border-end px-3" data-bs-toggle="modal" data-bs-target="#qualityModal">
+                                    <i class="fas fa-check text-success me-1"></i> Pass
+                                </button>
+                                <button class="btn btn-white btn-sm px-3" data-bs-toggle="modal" data-bs-target="#failModal">
+                                    <i class="fas fa-times text-danger me-1"></i> Fail
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr class="bg-light-subtle">
+                        <td class="ps-4">
+                            <div class="fw-semibold text-dark">Widget Gamma-Z</div>
+                            <small class="text-muted font-monospace">#BATCH-003</small>
+                        </td>
+                        <td><span class="fw-bold">75</span> <small class="text-muted">units</small></td>
+                        <td>Feb 08, 2025</td>
+                        <td>
+                            <span class="status-dot bg-success"></span>
+                            <span class="small fw-bold text-success text-uppercase">Certified</span>
+                            <div class="smallest text-muted mt-1">By: Inspector Mike</div>
+                        </td>
+                        <td class="pe-4 text-end">
+                            <button class="btn btn-outline-secondary btn-sm border-0 px-3" disabled>
+                                <i class="fas fa-lock me-1"></i> Locked
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="qualityModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-body p-5 text-center">
+                <div class="icon-circle bg-success mx-auto mb-4 text-white shadow-sm">
+                    <i class="fas fa-check fa-lg"></i>
+                </div>
+                <h4 class="fw-bold mb-2">Certify Quality</h4>
+                <p class="text-secondary mb-4">You are certifying that <span class="fw-bold text-dark">#BATCH-001</span> meets all industrial safety and quality standards.</p>
+
+                <div class="bg-light rounded-4 p-4 text-start">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted text-uppercase ls-wide">Verified Quantity</label>
+                        <input type="number" class="form-control border-0 shadow-sm" value="50">
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold text-muted text-uppercase ls-wide">Inspection Notes</label>
+                        <textarea class="form-control border-0 shadow-sm" rows="2" placeholder="Describe quality findings..."></textarea>
+                    </div>
+                </div>
+
+                <div class="d-grid mt-4 gap-2">
+                    <button type="button" class="btn btn-dark fw-bold rounded-3 py-3">Confirm and Release Batch</button>
+                    <button type="button" class="btn btn-link text-muted text-decoration-none" data-bs-dismiss="modal">Go Back</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="failModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-body p-5 text-center">
+                <div class="icon-circle bg-danger mx-auto mb-4 text-white shadow-sm">
+                    <i class="fas fa-times fa-lg"></i>
+                </div>
+                <h4 class="fw-bold mb-2">Reject Batch</h4>
+                <p class="text-secondary mb-4">Please specify the reason for the quality failure for <span class="fw-bold text-dark">#BATCH-001</span>.</p>
+
+                <div class="text-start">
+                    <label class="form-label small fw-bold text-muted text-uppercase ls-wide">Failure Reason</label>
+                    <select class="form-select bg-light rounded-3 mb-3 border-0 p-3 shadow-sm">
+                        <option>Dimensional Inaccuracy</option>
+                        <option>Material Defect</option>
+                        <option>Surface Finish Issue</option>
+                        <option>Other</option>
+                    </select>
+                    <textarea class="form-control bg-light rounded-3 border-0 p-3 shadow-sm" rows="2" placeholder="Detailed failure log..."></textarea>
+                </div>
+
+                <div class="d-grid mt-4 gap-2">
+                    <button type="button" class="btn btn-danger fw-bold rounded-3 py-3">Log Failure & Quarantine</button>
+                    <button type="button" class="btn btn-link text-muted text-decoration-none" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --primary-soft: #eff6ff;
+        --success-soft: #f0fdf4;
+        --danger-soft: #fef2f2;
+    }
+
+    body {
+        background-color: #f9fafb;
+        color: #374151;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Professional UI Elements */
+    .btn-white {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        transition: all 0.2s ease;
+    }
+
+        .btn-white:hover {
+            background: #f9fafb;
+            border-color: #d1d5db;
+        }
+
+    .ls-wider {
+        letter-spacing: 0.05em;
+    }
+
+    .icon-shape {
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        font-size: 1.25rem;
+    }
+
+    .bg-primary-soft {
+        background-color: var(--primary-soft);
+    }
+
+    .bg-success-soft {
+        background-color: var(--success-soft);
+    }
+
+    .bg-danger-soft {
+        background-color: var(--danger-soft);
+    }
+
+    /* Table & Status */
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 6px;
+    }
+
+    .table thead th {
+        font-weight: 600;
+        letter-spacing: 0.025em;
+    }
+
+    /* Modal Decor */
+    .icon-circle {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .smallest {
+        font-size: 0.7rem;
+    }
+</style>

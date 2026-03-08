@@ -1,0 +1,61 @@
+﻿    @{
+    ViewData["Title"] = "Audit Logs";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Audit Logs</h1>
+        <button class="btn btn-primary shadow-sm">
+            <i class="fas fa-download fa-sm text-white-50 me-2"></i>Export
+        </button>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <div class="row">
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold">Filter by User</label>
+                    <input type="text" class="form-control" placeholder="Search user...">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold">Filter by Action</label>
+                    <select class="form-select">
+                        <option>All Actions</option>
+                        <option>Create</option>
+                        <option>Update</option>
+                        <option>Delete</option>
+                        <option>Login</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold">Date Range</label>
+                    <input type="date" class="form-control">
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table-hover mb-0 table align-middle">
+                    <thead class="table-light text-muted small text-uppercase">
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>User</th>
+                            <th>Action</th>
+                            <th>Module</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="5" class="py-5 text-center">
+                                <img src="/lib/icons/empty-box.svg" alt="No data" style="width: 50px; opacity: 0.3" class="d-block mx-auto mb-3">
+                                <p class="text-muted mb-0">No audit logs found.</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

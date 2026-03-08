@@ -1,0 +1,436 @@
+@{
+    ViewData["Title"] = "Low Stock Alerts";
+}
+
+<style>
+    :root {
+        --brand-primary: #2563eb;
+        --brand-success: #059669;
+        --brand-danger: #dc2626;
+        --brand-warning: #d97706;
+        --bg-light: #f8fafc;
+        --text-muted: #64748b;
+    }
+
+    .alert-card {
+        transition: all 0.2s;
+        border-left: 4px solid transparent;
+    }
+
+    .alert-card.critical { border-left-color: var(--brand-danger); }
+    .alert-card.high { border-left-color: var(--brand-warning); }
+    .alert-card.medium { border-left-color: #fbbf24; }
+
+    .priority-badge {
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 0.3rem 0.6rem;
+        border-radius: 4px;
+    }
+
+    .priority-critical { background: #fee2e2; color: #dc2626; }
+    .priority-high { background: #ffedd5; color: #ea580c; }
+    .priority-medium { background: #fef3c7; color: #d97706; }
+
+    .stock-indicator {
+        width: 100%;
+        height: 8px;
+        background: #e5e7eb;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    .stock-indicator-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.3s;
+    }
+
+    .stat-card {
+        border-radius: 12px;
+        border: none;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .pulse-animation {
+        animation: pulse 2s infinite;
+    }
+
+    @@keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="fas fa-bell text-danger me-2"></i>Low Stock Alerts
+            </h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item small">
+                        <a href="@Url.Action("Dashboard", "Inventory")" class="text-decoration-none">Dashboard</a>
+                    </li>
+                    <li class="breadcrumb-item small active">Alerts</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("ExportLowStockAlerts", "Inventory")" class="btn btn-outline-success btn-sm">
+                <i class="fas fa-file-excel me-1"></i> Export CSV
+            </a>
+            <a href="@Url.Action("Adjustment", "Inventory")" class="btn btn-primary btn-sm">
+                <i class="fas fa-plus me-1"></i> Quick Restock
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card h-100">
+                <div class="card-body text-center">
+                    <div class="text-uppercase small text-muted fw-bold mb-2">Total Alerts</div>
+                    <h2 class="fw-bold mb-0" id="totalAlerts">
+                        <span class="spinner-border spinner-border-sm"></span>
+                    </h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card h-100 border-start border-danger border-4">
+                <div class="card-body text-center">
+                    <div class="text-uppercase small text-muted fw-bold mb-2">Critical</div>
+                    <h2 class="fw-bold text-danger mb-0" id="criticalCount">
+                        <span class="spinner-border spinner-border-sm"></span>
+                    </h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card h-100 border-start border-warning border-4">
+                <div class="card-body text-center">
+                    <div class="text-uppercase small text-muted fw-bold mb-2">Out of Stock</div>
+                    <h2 class="fw-bold text-warning mb-0" id="outOfStockCount">
+                        <span class="spinner-border spinner-border-sm"></span>
+                    </h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card h-100 border-start border-info border-4">
+                <div class="card-body text-center">
+                    <div class="text-uppercase small text-muted fw-bold mb-2">Value at Risk</div>
+                    <h2 class="fw-bold text-info mb-0" id="valueAtRisk">
+                        <span class="spinner-border spinner-border-sm"></span>
+                    </h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-body py-3">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted mb-1">Priority Filter</label>
+                    <select class="form-select form-select-sm" id="priorityFilter" onchange="loadAlerts()">
+                        <option value="all">All Priorities</option>
+                        <option value="critical">Critical Only</option>
+                        <option value="high">High Priority</option>
+                        <option value="medium">Medium Priority</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted mb-1">Category</label>
+                    <select class="form-select form-select-sm" id="categoryFilter" onchange="filterByCategory()">
+                        <option value="all">All Categories</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted mb-1">Sort By</label>
+                    <select class="form-select form-select-sm" id="sortBy" onchange="sortAlerts()">
+                        <option value="priority">Priority (Critical First)</option>
+                        <option value="quantity">Lowest Stock First</option>
+                        <option value="value">Value at Risk</option>
+                        <option value="name">Product Name</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button class="btn btn-outline-secondary btn-sm w-100" onclick="loadAlerts()">
+                        <i class="fas fa-sync-alt me-1"></i> Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-bottom py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0">
+                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>Active Alerts
+                </h5>
+                <span class="badge bg-danger" id="alertCount">0 alerts</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-light">
+                    <tr class="text-muted small text-uppercase">
+                        <th class="ps-4">Priority</th>
+                        <th>Product Details</th>
+                        <th>Stock Level</th>
+                        <th>Location</th>
+                        <th>Value at Risk</th>
+                        <th>Est. Days Left</th>
+                        <th class="pe-4 text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="alertsTableBody">
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <span class="spinner-border spinner-border-sm me-2"></span>
+                            Loading alerts...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Category Breakdown -->
+    <div class="card mt-4 border-0 shadow-sm">
+        <div class="card-header bg-white border-bottom py-3">
+            <h5 class="fw-bold mb-0">
+                <i class="fas fa-chart-pie text-primary me-2"></i>Alerts by Category
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row" id="categoryBreakdown">
+                <div class="col-12 text-center py-4 text-muted">
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                    Loading category data...
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let allAlerts = [];
+
+    document.addEventListener('DOMContentLoaded', function () {
+        loadSummary();
+        loadAlerts();
+    });
+
+    async function loadSummary() {
+        try {
+            const response = await fetch('@Url.Action("GetAlertSummary", "Inventory")');
+            const result = await response.json();
+
+            if (result.success) {
+                const data = result.data;
+                document.getElementById('totalAlerts').textContent = data.totalAlerts;
+                document.getElementById('criticalCount').textContent = data.criticalCount + data.outOfStockCount;
+                document.getElementById('outOfStockCount').textContent = data.outOfStockCount;
+                document.getElementById('valueAtRisk').textContent = formatCurrency(data.totalValueAtRisk);
+
+                // Populate category filter and breakdown
+                populateCategoryFilter(data.byCategory);
+                renderCategoryBreakdown(data.byCategory);
+            }
+        } catch (error) {
+            console.error('Error loading summary:', error);
+        }
+    }
+
+    async function loadAlerts() {
+        const priority = document.getElementById('priorityFilter').value;
+
+        try {
+            const response = await fetch(`@Url.Action("GetLowStockAlerts", "Inventory")?priority=${priority}`);
+            const result = await response.json();
+
+            if (result.success) {
+                allAlerts = result.data;
+                document.getElementById('alertCount').textContent = `${allAlerts.length} alerts`;
+                renderAlerts(allAlerts);
+            } else {
+                showError(result.message);
+            }
+        } catch (error) {
+            console.error('Error loading alerts:', error);
+            showError('Failed to load alerts');
+        }
+    }
+
+    function renderAlerts(alerts) {
+        const tbody = document.getElementById('alertsTableBody');
+
+        if (!alerts || alerts.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center py-5">
+                        <i class="fas fa-check-circle text-success fa-3x mb-3"></i>
+                        <div class="fw-bold">All Clear!</div>
+                        <div class="text-muted">No low stock alerts at this time.</div>
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        tbody.innerHTML = alerts.map(alert => {
+            const priorityClass = getPriorityClass(alert.priority);
+            const stockColor = getStockColor(alert.stockPercentage);
+            const valueAtRisk = (alert.minimumQuantity - alert.currentQuantity) * alert.unitCost;
+
+            return `
+                <tr class="alert-card ${alert.priority.toLowerCase()}">
+                    <td class="ps-4">
+                        <span class="priority-badge priority-${alert.priority.toLowerCase()}">${alert.priority.toUpperCase()}</span>
+                        ${alert.status === 'OutOfStock' ? '<br><small class="text-danger pulse-animation"><i class="fas fa-exclamation-circle"></i> OUT OF STOCK</small>' : ''}
+                    </td>
+                    <td>
+                        <div class="fw-bold">${escapeHtml(alert.productName)}</div>
+                        <small class="text-muted">${escapeHtml(alert.sku)} • ${escapeHtml(alert.category)}</small>
+                    </td>
+                    <td style="min-width: 180px;">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span>${alert.currentQuantity} units</span>
+                            <span class="text-muted">Min: ${alert.minimumQuantity}</span>
+                        </div>
+                        <div class="stock-indicator">
+                            <div class="stock-indicator-fill ${stockColor}" style="width: ${Math.min(alert.stockPercentage, 100)}%"></div>
+                        </div>
+                        <small class="text-muted">${alert.stockPercentage.toFixed(1)}% of minimum</small>
+                    </td>
+                    <td><span class="badge bg-light text-dark">${escapeHtml(alert.location)}</span></td>
+                    <td class="fw-bold text-danger">${formatCurrency(valueAtRisk)}</td>
+                    <td>
+                        ${alert.daysUntilStockout === 0 
+                            ? '<span class="text-danger fw-bold">NOW</span>' 
+                            : `<span class="${alert.daysUntilStockout <= 3 ? 'text-danger' : 'text-warning'}">${alert.daysUntilStockout} days</span>`}
+                    </td>
+                    <td class="pe-4 text-center">
+                        <div class="btn-group btn-group-sm">
+                            <a href="@Url.Action("StockInOut", "Inventory")?productId=${alert.productId}" 
+                               class="btn btn-outline-success" title="Stock In">
+                                <i class="fas fa-plus"></i>
+                            </a>
+                            <a href="@Url.Action("Adjustment", "Inventory")" 
+                               class="btn btn-outline-warning" title="Adjust">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>`;
+        }).join('');
+    }
+
+    function populateCategoryFilter(categories) {
+        const select = document.getElementById('categoryFilter');
+        select.innerHTML = '<option value="all">All Categories</option>';
+        categories.forEach(cat => {
+            select.innerHTML += `<option value="${escapeHtml(cat.category)}">${escapeHtml(cat.category)} (${cat.alertCount})</option>`;
+        });
+    }
+
+    function renderCategoryBreakdown(categories) {
+        const container = document.getElementById('categoryBreakdown');
+
+        if (!categories || categories.length === 0) {
+            container.innerHTML = '<div class="col-12 text-center text-muted">No category data available</div>';
+            return;
+        }
+
+        container.innerHTML = categories.map(cat => `
+            <div class="col-md-4 col-lg-3 mb-3">
+                <div class="card h-100 border">
+                    <div class="card-body text-center">
+                        <h6 class="fw-bold text-truncate" title="${escapeHtml(cat.category)}">${escapeHtml(cat.category)}</h6>
+                        <div class="display-6 fw-bold text-danger">${cat.alertCount}</div>
+                        <small class="text-muted">Value at risk: ${formatCurrency(cat.valueAtRisk)}</small>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function filterByCategory() {
+        const category = document.getElementById('categoryFilter').value;
+        const filtered = category === 'all' 
+            ? allAlerts 
+            : allAlerts.filter(a => a.category === category);
+        renderAlerts(filtered);
+    }
+
+    function sortAlerts() {
+        const sortBy = document.getElementById('sortBy').value;
+        let sorted = [...allAlerts];
+
+        switch (sortBy) {
+            case 'priority':
+                const priorityOrder = { 'Critical': 0, 'High': 1, 'Medium': 2, 'Low': 3 };
+                sorted.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
+                break;
+            case 'quantity':
+                sorted.sort((a, b) => a.currentQuantity - b.currentQuantity);
+                break;
+            case 'value':
+                sorted.sort((a, b) => {
+                    const valueA = (a.minimumQuantity - a.currentQuantity) * a.unitCost;
+                    const valueB = (b.minimumQuantity - b.currentQuantity) * b.unitCost;
+                    return valueB - valueA;
+                });
+                break;
+            case 'name':
+                sorted.sort((a, b) => a.productName.localeCompare(b.productName));
+                break;
+        }
+
+        renderAlerts(sorted);
+    }
+
+    function getPriorityClass(priority) {
+        switch (priority.toLowerCase()) {
+            case 'critical': return 'priority-critical';
+            case 'high': return 'priority-high';
+            case 'medium': return 'priority-medium';
+            default: return 'priority-low';
+        }
+    }
+
+    function getStockColor(percentage) {
+        if (percentage <= 25) return 'bg-danger';
+        if (percentage <= 50) return 'bg-warning';
+        return 'bg-success';
+    }
+
+    function formatCurrency(value) {
+        return '?' + parseFloat(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text || '';
+        return div.innerHTML;
+    }
+
+    function showError(message) {
+        document.getElementById('alertsTableBody').innerHTML = `
+            <tr>
+                <td colspan="7" class="text-center py-5 text-danger">
+                    <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                    <div>${escapeHtml(message)}</div>
+                </td>
+            </tr>`;
+    }
+</script>
+}

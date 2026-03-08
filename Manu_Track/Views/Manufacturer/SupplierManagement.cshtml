@@ -1,0 +1,654 @@
+@{
+    ViewData["Title"] = "Supplier Management";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    :root {
+        --primary: #3b82f6;
+        --border-color: #e2e8f0;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+        --bg-light: #f8fafc;
+    }
+
+    .main-wrapper {
+        height: calc(100vh - 100px);
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
+    }
+
+    .table-container {
+        flex-grow: 1;
+        overflow-y: auto;
+    }
+
+    .table thead th {
+        position: sticky;
+        top: 0;
+        background-color: var(--bg-light);
+        z-index: 10;
+        border-bottom: 2px solid var(--border-color);
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 700;
+        color: var(--text-muted);
+    }
+
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        font-size: 0.8rem;
+    }
+
+    .status-pill::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    .status-active {
+        color: #16a34a;
+    }
+
+    .status-active::before {
+        background: #16a34a;
+    }
+
+    .status-archived {
+        color: #dc2626;
+    }
+
+    .status-archived::before {
+        background: #dc2626;
+    }
+
+    .btn-icon {
+        background: transparent;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: 0.2s;
+    }
+
+    .btn-icon:hover {
+        background: var(--bg-light);
+        border-color: var(--primary);
+    }
+
+    .action-btns {
+        display: flex;
+        gap: 4px;
+        justify-content: flex-end;
+    }
+
+    .filter-card {
+        background: #fff;
+        padding: 1rem;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+    }
+
+    .content-card {
+        background: #fff;
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+        overflow: hidden;
+    }
+
+    .modal .form-label {
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    .stat-card {
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        padding: 1rem 1.25rem;
+        background: #fff;
+    }
+
+    .stat-card .stat-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-main);
+    }
+
+    .stat-card .stat-label {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .linked-badge {
+        background: #eff6ff;
+        color: #3b82f6;
+        border-radius: 20px;
+        padding: 2px 10px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+</style>
+
+<div class="container-fluid main-wrapper">
+    <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="mb-0"><i class="bi bi-truck text-primary me-2"></i>Supplier Management</h4>
+                <small class="text-muted">Manage suppliers and link them to raw materials</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value" id="totalSuppliers">0</div>
+                <div class="stat-label">Total Suppliers</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value text-success" id="activeSuppliers">0</div>
+                <div class="stat-label">Active</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value text-danger" id="archivedSuppliers">0</div>
+                <div class="stat-label">Archived</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value text-primary" id="linkedMaterials">0</div>
+                <div class="stat-label">Linked Materials</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-card mb-4">
+        <div class="row align-items-end g-3">
+            <div class="col-md-5">
+                <label class="form-label small text-muted mb-1">Search</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" class="form-control border-start-0 ps-0" id="searchSupplier" placeholder="Search by name, contact, email, phone..." onkeyup="loadSuppliers()">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Status</label>
+                <select class="form-select" id="filterStatus" onchange="loadSuppliers()">
+                    <option value="active">Active Only</option>
+                    <option value="all">All (incl. Archived)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                </button>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100" onclick="showCreateModal()">
+                    <i class="bi bi-plus-lg me-1"></i>Add Supplier
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Supplier Table -->
+    <div class="content-card flex-grow-1 d-flex flex-column shadow-sm">
+        <div class="card-header border-bottom d-flex justify-content-between align-items-center bg-white py-3 px-3">
+            <div>
+                <h5 class="mb-0">Suppliers</h5>
+                <small class="text-muted">Total: <span id="supplierCount">0</span> entries</small>
+            </div>
+        </div>
+        <div class="table-container">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Supplier Name</th>
+                        <th>Contact Person</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Location</th>
+                        <th>Materials</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="supplierTableBody">
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-5">
+                            <div class="spinner-border spinner-border-sm me-2" role="status"></div>Loading suppliers...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create/Edit Supplier Modal -->
+<div class="modal fade" id="supplierModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title" id="supplierModalTitle">Add Supplier</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editSupplierId" value="0">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Supplier Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="supplierName" placeholder="Enter supplier name" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Contact Person</label>
+                        <input type="text" class="form-control" id="contactPerson" placeholder="Primary contact name">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" id="supplierEmail" placeholder="email@example.com">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Phone</label>
+                        <input type="text" class="form-control" id="supplierPhone" placeholder="Phone number">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Address</label>
+                        <input type="text" class="form-control" id="supplierAddress" placeholder="Street address">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">City</label>
+                        <input type="text" class="form-control" id="supplierCity" placeholder="City">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">State / Province</label>
+                        <input type="text" class="form-control" id="supplierState" placeholder="State">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Country</label>
+                        <input type="text" class="form-control" id="supplierCountry" placeholder="Country">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" id="supplierNotes" rows="3" placeholder="Additional notes..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btnSaveSupplier" onclick="saveSupplier()">
+                    <i class="bi bi-check-lg me-1"></i>Save Supplier
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Supplier Details Modal -->
+<div class="modal fade" id="viewSupplierModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title">Supplier Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="viewSupplierBody">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Link Material Modal -->
+<div class="modal fade" id="linkMaterialModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title">Link Material to Supplier</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="linkSupplierId" value="0">
+                <div class="mb-3">
+                    <label class="form-label">Supplier</label>
+                    <input type="text" class="form-control" id="linkSupplierName" readonly>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Select Raw Material <span class="text-danger">*</span></label>
+                    <select class="form-select" id="linkMaterialSelect">
+                        <option value="">-- Select Material --</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="linkMaterial()">
+                    <i class="bi bi-link-45deg me-1"></i>Link Material
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let suppliersData = [];
+
+    document.addEventListener('DOMContentLoaded', loadSuppliers);
+
+    function loadSuppliers() {
+        const search = document.getElementById('searchSupplier').value;
+        const status = document.getElementById('filterStatus').value;
+        const includeArchived = status === 'all';
+
+        let url = `/Manufacturer/GetSuppliers?includeArchived=${includeArchived}`;
+        if (search) url += `&search=${encodeURIComponent(search)}`;
+
+        fetch(url)
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    suppliersData = res.data;
+                    renderTable(res.data);
+                    updateStats(res.data);
+                } else {
+                    showToast(res.message, 'danger');
+                }
+            })
+            .catch(() => showToast('Failed to load suppliers', 'danger'));
+    }
+
+    function renderTable(suppliers) {
+        const tbody = document.getElementById('supplierTableBody');
+        document.getElementById('supplierCount').textContent = suppliers.length;
+
+        if (suppliers.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-5"><i class="bi bi-inbox fs-1 d-block mb-2"></i>No suppliers found</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = suppliers.map(s => `
+            <tr>
+                <td><strong>${esc(s.supplierName)}</strong></td>
+                <td>${esc(s.contactPerson || '-')}</td>
+                <td>${s.email ? `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : '-'}</td>
+                <td>${esc(s.phone || '-')}</td>
+                <td>${formatLocation(s)}</td>
+                <td><span class="linked-badge">${s.linkedMaterialsCount} linked</span></td>
+                <td><span class="status-pill ${s.isArchived ? 'status-archived' : 'status-active'}">${s.isArchived ? 'Archived' : 'Active'}</span></td>
+                <td>
+                    <div class="action-btns">
+                        <button class="btn-icon" title="View" onclick="viewSupplier(${s.supplier_Id})"><i class="bi bi-eye"></i></button>
+                        ${!s.isArchived ? `
+                            <button class="btn-icon" title="Edit" onclick="editSupplier(${s.supplier_Id})"><i class="bi bi-pencil"></i></button>
+                            <button class="btn-icon" title="Link Material" onclick="showLinkModal(${s.supplier_Id}, '${esc(s.supplierName)}')"><i class="bi bi-link-45deg"></i></button>
+                            <button class="btn-icon text-danger" title="Archive" onclick="archiveSupplier(${s.supplier_Id}, '${esc(s.supplierName)}')"><i class="bi bi-archive"></i></button>
+                        ` : `
+                            <button class="btn-icon text-success" title="Restore" onclick="restoreSupplier(${s.supplier_Id})"><i class="bi bi-arrow-counterclockwise"></i></button>
+                        `}
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function updateStats(suppliers) {
+        const active = suppliers.filter(s => !s.isArchived).length;
+        const archived = suppliers.filter(s => s.isArchived).length;
+        const linked = suppliers.reduce((sum, s) => sum + s.linkedMaterialsCount, 0);
+
+        document.getElementById('totalSuppliers').textContent = suppliers.length;
+        document.getElementById('activeSuppliers').textContent = active;
+        document.getElementById('archivedSuppliers').textContent = archived;
+        document.getElementById('linkedMaterials').textContent = linked;
+    }
+
+    function formatLocation(s) {
+        const parts = [s.city, s.state, s.country].filter(p => p);
+        return parts.length > 0 ? esc(parts.join(', ')) : '-';
+    }
+
+    function resetFilters() {
+        document.getElementById('searchSupplier').value = '';
+        document.getElementById('filterStatus').value = 'active';
+        loadSuppliers();
+    }
+
+    // ===== CREATE / EDIT =====
+    function showCreateModal() {
+        document.getElementById('supplierModalTitle').textContent = 'Add Supplier';
+        document.getElementById('editSupplierId').value = '0';
+        clearForm();
+        new bootstrap.Modal(document.getElementById('supplierModal')).show();
+    }
+
+    function editSupplier(id) {
+        fetch(`/Manufacturer/GetSupplier/${id}`)
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    const s = res.data;
+                    document.getElementById('supplierModalTitle').textContent = 'Edit Supplier';
+                    document.getElementById('editSupplierId').value = s.supplier_Id;
+                    document.getElementById('supplierName').value = s.supplierName || '';
+                    document.getElementById('contactPerson').value = s.contactPerson || '';
+                    document.getElementById('supplierEmail').value = s.email || '';
+                    document.getElementById('supplierPhone').value = s.phone || '';
+                    document.getElementById('supplierAddress').value = s.address || '';
+                    document.getElementById('supplierCity').value = s.city || '';
+                    document.getElementById('supplierState').value = s.state || '';
+                    document.getElementById('supplierCountry').value = s.country || '';
+                    document.getElementById('supplierNotes').value = s.notes || '';
+                    new bootstrap.Modal(document.getElementById('supplierModal')).show();
+                } else {
+                    showToast(res.message, 'danger');
+                }
+            });
+    }
+
+    function saveSupplier() {
+        const id = parseInt(document.getElementById('editSupplierId').value);
+        const name = document.getElementById('supplierName').value.trim();
+        if (!name) { showToast('Supplier name is required', 'warning'); return; }
+
+        const payload = {
+            supplierName: name,
+            contactPerson: document.getElementById('contactPerson').value.trim() || null,
+            email: document.getElementById('supplierEmail').value.trim() || null,
+            phone: document.getElementById('supplierPhone').value.trim() || null,
+            address: document.getElementById('supplierAddress').value.trim() || null,
+            city: document.getElementById('supplierCity').value.trim() || null,
+            state: document.getElementById('supplierState').value.trim() || null,
+            country: document.getElementById('supplierCountry').value.trim() || null,
+            notes: document.getElementById('supplierNotes').value.trim() || null
+        };
+
+        const url = id > 0 ? `/Manufacturer/UpdateSupplier/${id}` : '/Manufacturer/CreateSupplier';
+        const method = id > 0 ? 'PUT' : 'POST';
+
+        document.getElementById('btnSaveSupplier').disabled = true;
+
+        fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+            .then(r => r.json())
+            .then(res => {
+                document.getElementById('btnSaveSupplier').disabled = false;
+                if (res.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('supplierModal'))?.hide();
+                    showToast(res.message, 'success');
+                    loadSuppliers();
+                } else {
+                    showToast(res.message, 'danger');
+                }
+            })
+            .catch(() => {
+                document.getElementById('btnSaveSupplier').disabled = false;
+                showToast('Failed to save supplier', 'danger');
+            });
+    }
+
+    // ===== VIEW =====
+    function viewSupplier(id) {
+        fetch(`/Manufacturer/GetSupplier/${id}`)
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    const s = res.data;
+                    const loc = [s.address, s.city, s.state, s.country].filter(p => p).join(', ') || 'N/A';
+                    const materialsHtml = s.linkedMaterials && s.linkedMaterials.length > 0
+                        ? s.linkedMaterials.map(m => `
+                            <div class="d-flex justify-content-between align-items-center border rounded p-2 mb-2">
+                                <div>
+                                    <strong>${esc(m.prodName)}</strong>
+                                    <small class="text-muted d-block">${esc(m.category)} &bull; ${esc(m.unit)}</small>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="text-muted">?${Number(m.unitCost).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</span>
+                                    ${!s.isArchived ? `<button class="btn btn-sm btn-outline-danger" onclick="unlinkMaterial(${m.productItem_Id})" title="Unlink"><i class="bi bi-x-lg"></i></button>` : ''}
+                                </div>
+                            </div>`).join('')
+                        : '<p class="text-muted text-center mb-0">No linked materials</p>';
+
+                    document.getElementById('viewSupplierBody').innerHTML = `
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6"><label class="form-label small text-muted">Supplier Name</label><div class="fw-bold">${esc(s.supplierName)}</div></div>
+                            <div class="col-md-6"><label class="form-label small text-muted">Contact Person</label><div>${esc(s.contactPerson || 'N/A')}</div></div>
+                            <div class="col-md-6"><label class="form-label small text-muted">Email</label><div>${s.email ? `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : 'N/A'}</div></div>
+                            <div class="col-md-6"><label class="form-label small text-muted">Phone</label><div>${esc(s.phone || 'N/A')}</div></div>
+                            <div class="col-12"><label class="form-label small text-muted">Location</label><div>${esc(loc)}</div></div>
+                            <div class="col-12"><label class="form-label small text-muted">Notes</label><div>${esc(s.notes || 'N/A')}</div></div>
+                        </div>
+                        <hr>
+                        <h6 class="mb-3"><i class="bi bi-link-45deg me-1"></i>Linked Raw Materials (${s.linkedMaterials ? s.linkedMaterials.length : 0})</h6>
+                        ${materialsHtml}`;
+
+                    new bootstrap.Modal(document.getElementById('viewSupplierModal')).show();
+                } else {
+                    showToast(res.message, 'danger');
+                }
+            });
+    }
+
+    // ===== ARCHIVE / RESTORE =====
+    function archiveSupplier(id, name) {
+        if (!confirm(`Archive supplier "${name}"? Linked materials will keep their current supplier reference.`)) return;
+        fetch(`/Manufacturer/ArchiveSupplier/${id}`, { method: 'POST' })
+            .then(r => r.json())
+            .then(res => {
+                showToast(res.message, res.success ? 'success' : 'danger');
+                if (res.success) loadSuppliers();
+            });
+    }
+
+    function restoreSupplier(id) {
+        fetch(`/Manufacturer/RestoreSupplier/${id}`, { method: 'POST' })
+            .then(r => r.json())
+            .then(res => {
+                showToast(res.message, res.success ? 'success' : 'danger');
+                if (res.success) loadSuppliers();
+            });
+    }
+
+    // ===== LINK / UNLINK MATERIALS =====
+    function showLinkModal(supplierId, supplierName) {
+        document.getElementById('linkSupplierId').value = supplierId;
+        document.getElementById('linkSupplierName').value = supplierName;
+
+        // Load raw materials not yet linked to this supplier
+        fetch('/Manufacturer/GetRawMaterials')
+            .then(r => r.json())
+            .then(res => {
+                const select = document.getElementById('linkMaterialSelect');
+                select.innerHTML = '<option value="">-- Select Material --</option>';
+                if (res.success && res.data) {
+                    res.data.forEach(m => {
+                        select.innerHTML += `<option value="${m.productId}">${m.name} (${m.category})</option>`;
+                    });
+                }
+                new bootstrap.Modal(document.getElementById('linkMaterialModal')).show();
+            });
+    }
+
+    function linkMaterial() {
+        const supplierId = parseInt(document.getElementById('linkSupplierId').value);
+        const materialId = parseInt(document.getElementById('linkMaterialSelect').value);
+        if (!materialId) { showToast('Please select a material', 'warning'); return; }
+
+        fetch('/Manufacturer/LinkMaterialToSupplier', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ productItem_Id: materialId, supplier_Id: supplierId })
+        })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('linkMaterialModal'))?.hide();
+                    showToast(res.message, 'success');
+                    loadSuppliers();
+                } else {
+                    showToast(res.message, 'danger');
+                }
+            });
+    }
+
+    function unlinkMaterial(productItemId) {
+        if (!confirm('Unlink this material from the supplier?')) return;
+        fetch(`/Manufacturer/UnlinkMaterialFromSupplier/${productItemId}`, { method: 'POST' })
+            .then(r => r.json())
+            .then(res => {
+                showToast(res.message, res.success ? 'success' : 'danger');
+                if (res.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('viewSupplierModal'))?.hide();
+                    loadSuppliers();
+                }
+            });
+    }
+
+    // ===== HELPERS =====
+    function clearForm() {
+        ['supplierName', 'contactPerson', 'supplierEmail', 'supplierPhone', 'supplierAddress', 'supplierCity', 'supplierState', 'supplierCountry', 'supplierNotes']
+            .forEach(id => document.getElementById(id).value = '');
+    }
+
+    function esc(str) {
+        if (!str) return '';
+        const d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
+
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer') || createToastContainer();
+        const toast = document.createElement('div');
+        toast.className = `alert alert-${type} alert-dismissible fade show shadow-sm`;
+        toast.style.cssText = 'min-width:300px;margin-bottom:0.5rem;';
+        toast.innerHTML = `${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 4000);
+    }
+
+    function createToastContainer() {
+        const c = document.createElement('div');
+        c.id = 'toastContainer';
+        c.style.cssText = 'position:fixed;top:20px;right:20px;z-index:9999;';
+        document.body.appendChild(c);
+        return c;
+    }
+</script>
+}

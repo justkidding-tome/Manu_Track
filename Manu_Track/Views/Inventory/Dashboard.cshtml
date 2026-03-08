@@ -1,0 +1,157 @@
+﻿@{
+    ViewData["Title"] = "Inventory Dashboard";
+    var lowStockCount = Model?.LowStockCount ?? 0;
+    var totalInventoryValue = Model?.TotalInventoryValue ?? 0;
+    var stockHealth = Model?.StockHealth ?? "Unknown";
+    var lowStockItems = Model?.LowStockItems ?? new List<dynamic>();
+}
+
+<div class="container-fluid vh-100 d-flex flex-column overflow-hidden py-3">
+    
+    <div class="row align-items-center mb-3 flex-shrink-0">
+        <div class="col-sm-6">
+            <h1 class="h5 fw-bold text-dark mb-0">Inventory Dashboard</h1>
+            <p class="text-muted small mb-0">Real-time overview of stock levels.</p>
+        </div>
+        <div class="col-sm-6 text-sm-end">
+            <button class="btn btn-white btn-sm border px-3 shadow-sm">
+                <i class="fas fa-download text-muted me-2"></i>Export
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3 flex-shrink-0">
+        <div class="col-lg-4">
+            <div class="card border-start border-warning border-0 border-4 shadow-sm">
+                <div class="card-body p-3">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-uppercase x-small fw-semibold text-muted ls-1">Low Stock</span>
+                            <h2 class="h4 fw-bold mb-0">@lowStockCount.ToString("D2")</h2>
+                        </div>
+                        <div class="stat-icon bg-warning-subtle text-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-start border-success border-0 border-4 shadow-sm">
+                <div class="card-body p-3">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-uppercase x-small fw-semibold text-muted ls-1">Value</span>
+                            <h2 class="h4 fw-bold mb-0">₱@totalInventoryValue.ToString("N0")</h2>
+                        </div>
+                        <div class="stat-icon bg-success-subtle text-success">
+                            <i class="fas fa-wallet"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-start border-primary border-0 border-4 shadow-sm">
+                <div class="card-body p-3">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-uppercase x-small fw-semibold text-muted ls-1">Health</span>
+                            <div class="mt-1">
+                                @if (stockHealth == "Healthy") {
+                                    <span class="badge bg-success-subtle text-success border-success-subtle rounded-pill small border px-2 py-1">Healthy</span>
+                                } else {
+                                    <span class="badge bg-danger-subtle text-danger border-danger-subtle rounded-pill small border px-2 py-1">Critical</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="stat-icon bg-primary-subtle text-primary">
+                            <i class="fas fa-heartbeat"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card flex-grow-1 d-flex flex-column overflow-hidden border-0 shadow-sm">
+        <div class="card-header border-bottom d-flex justify-content-between align-items-center flex-shrink-0 bg-white py-2">
+            <h6 class="fw-bold text-dark small mb-0">
+                <i class="fas fa-bell text-danger me-2"></i>Priority Alerts
+            </h6>
+            <a href="@Url.Action("LowStockAlerts", "Inventory")" class="small text-decoration-none fw-bold">View All</a>
+        </div>
+        
+        <div class="table-responsive flex-grow-1" style="overflow-y: auto;">
+            <table class="table-hover mb-0 table align-middle">
+                <thead class="bg-light-subtle sticky-top">
+                    <tr>
+                        <th class="text-muted fw-semibold x-small text-uppercase py-2 ps-4">Material / SKU</th>
+                        <th class="text-muted fw-semibold x-small text-uppercase text-center">Stock</th>
+                        <th class="text-muted fw-semibold x-small text-uppercase text-center">Min</th>
+                        <th class="text-muted fw-semibold x-small text-uppercase pe-4 text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (lowStockItems != null && lowStockItems.Count > 0) {
+                        @foreach (var item in lowStockItems) {
+                            <tr>
+                                <td class="py-2 ps-4">
+                                    <div class="fw-semibold text-dark small">@item.ProductName</div>
+                                    <div class="x-small text-muted font-monospace">@item.SKU</div>
+                                </td>
+                                <td class="py-2 text-center">
+                                    <span class="text-danger fw-bold small">@item.CurrentQuantity</span>
+                                </td>
+                                <td class="text-muted x-small py-2 text-center">@item.MinimumQuantity</td>
+                                <td class="py-2 pe-4 text-end">
+                                    <a href="@Url.Action("StockInOut", "Inventory")" class="btn btn-xs btn-outline-dark px-2">Restock</a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Prevent body scroll */
+    html, body { 
+        height: 100%; 
+        overflow: hidden; 
+        background-color: #f8f9fa;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .x-small { font-size: 0.7rem; }
+    .btn-xs { padding: 0.2rem 0.5rem; font-size: 0.75rem; }
+
+    /* Fix table header during scroll */
+    .sticky-top {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: #fafbfc;
+        box-shadow: inset 0 -1px 0 rgba(0,0,0,0.1);
+    }
+
+    .stat-icon {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+    }
+
+    /* Subtles and Utilities */
+    .bg-warning-subtle { background-color: #fff9db !important; }
+    .bg-success-subtle { background-color: #ebfbee !important; }
+    .bg-primary-subtle { background-color: #edf2ff !important; }
+    .bg-light-subtle { background-color: #fafbfc; }
+    .btn-white { background-color: #fff; }
+</style>

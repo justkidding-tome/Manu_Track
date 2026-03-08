@@ -1,0 +1,409 @@
+﻿@{
+    ViewData["Title"] = "Sales Analytics";
+}
+
+<div class="container py-5">
+    <div class="card rounded-4 mb-4 overflow-hidden border-0 shadow-sm">
+        <div class="card-body bg-white p-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2 class="fw-bold text-dark mb-1">Sales Analytics</h2>
+                    <p class="text-secondary small mb-0">Performance insights and transaction deep-dives for the last 30 days.</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <select class="form-select form-select-sm" id="dateRangeSelector" style="max-width: 200px;">
+                        <option value="7">Last 7 days</option>
+                        <option value="14">Last 14 days</option>
+                        <option value="30" selected>Last 30 days</option>
+                        <option value="90">Last 90 days</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card rounded-3 bg-soft-primary-light border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="small fw-bold text-primary text-uppercase">Total Sales</span>
+                        <i class="fas fa-dollar-sign text-primary opacity-50"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1" id="totalSalesKPI">₱0.00</h3>
+                    <span class="smallest text-muted fw-bold"><i class="fas fa-chart-line"></i> Last 30 days</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card rounded-3 border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="small fw-bold text-muted text-uppercase">Total Orders</span>
+                        <i class="fas fa-shopping-cart text-muted opacity-50"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1" id="totalOrdersKPI">0</h3>
+                    <span class="smallest text-muted fw-bold"><i class="fas fa-cubes"></i> Orders placed</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card rounded-3 border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="small fw-bold text-muted text-uppercase">Avg. Value</span>
+                        <i class="fas fa-chart-line text-muted opacity-50"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1" id="avgValueKPI">₱0.00</h3>
+                    <span class="smallest text-muted fw-bold"><i class="fas fa-tag"></i> Per order</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card rounded-3 border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="small fw-bold text-muted text-uppercase">Avg. Daily</span>
+                        <i class="fas fa-calendar-day text-muted opacity-50"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1" id="avgDailyKPI">₱0.00</h3>
+                    <span class="smallest text-muted fw-bold"><i class="fas fa-sync-alt"></i> Daily average</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card rounded-4 border-0 shadow-sm">
+                <div class="card-header border-0 bg-white px-4 pt-4">
+                    <h6 class="fw-bold mb-0">Daily Sales Trend</h6>
+                    <p class="text-secondary small mb-0">Revenue breakdown by day</p>
+                </div>
+                <div class="card-body px-4 pb-4">
+                    <canvas id="dailySalesChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card rounded-4 border-0 shadow-sm">
+                <div class="card-header border-0 bg-white px-4 pt-4">
+                    <h6 class="fw-bold mb-0">Order Status</h6>
+                    <p class="text-secondary small mb-0">Completed vs pending</p>
+                </div>
+                <div class="card-body d-flex align-items-center justify-content-center px-4 pb-4">
+                    <canvas id="orderStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-soft-primary-light {
+        background-color: #e7f1ff;
+    }
+
+    .rounded-3 {
+        border-radius: 0.875rem !important;
+    }
+
+    .rounded-4 {
+        border-radius: 1.25rem !important;
+    }
+
+    .smallest {
+        font-size: 0.75rem;
+    }
+
+    .opacity-50 {
+        opacity: 0.5;
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+    let dailySalesChart = null;
+    let orderStatusChart = null;
+
+    async function loadSalesPerformance(days = 30) {
+        try {
+            const response = await fetch(`/Sales/GetSalesPerformance?days=${days}`, {
+                method: 'GET',
+                headers: { 'Accept': 'application/json' }
+            });
+
+            if (!response.ok) {
+                console.error('Failed to load sales performance:', response.status);
+                return;
+            }
+
+            const result = await response.json();
+            if (!result.success) {
+                console.error('API error:', result.message);
+                return;
+            }
+
+            const data = result.data;
+
+            // Update KPI Cards
+            document.getElementById('totalSalesKPI').textContent = '₱' + (data.totalSales || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('totalOrdersKPI').textContent = (data.totalOrders || 0);
+            document.getElementById('avgValueKPI').textContent = '₱' + (data.averageOrderValue || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('avgDailyKPI').textContent = '₱' + (data.averageDailySales || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            // Prepare chart data
+            if (data.dailyBreakdown && data.dailyBreakdown.length > 0) {
+                const labels = data.dailyBreakdown.map(d => new Date(d.date).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }));
+                const salesData = data.dailyBreakdown.map(d => d.totalSales);
+                const orderData = data.dailyBreakdown.map(d => d.orderCount);
+                const completedData = data.dailyBreakdown.map(d => d.completedOrders);
+
+                updateDailySalesChart(labels, salesData, orderData);
+                updateOrderStatusChart(data.completedOrders, data.totalOrders - data.completedOrders);
+            }
+
+        } catch (error) {
+            console.error('Error loading sales performance:', error);
+        }
+    }
+
+    function updateDailySalesChart(labels, salesData, orderData) {
+        const ctx = document.getElementById('dailySalesChart').getContext('2d');
+        
+        if (dailySalesChart) {
+            dailySalesChart.destroy();
+        }
+
+        dailySalesChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Revenue',
+                    data: salesData,
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13, 110, 253, 0.05)',
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: '#0d6efd',
+                    pointHoverRadius: 8,
+                    yAxisID: 'y'
+                }, {
+                    label: 'Orders',
+                    data: orderData,
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                    tension: 0.4,
+                    fill: false,
+                    pointBackgroundColor: '#10b981',
+                    pointHoverRadius: 8,
+                    yAxisID: 'y1'
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { usePointStyle: true, padding: 15, font: { size: 12 } }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                if (context.datasetIndex === 0) {
+                                    return 'Revenue: ₱' + context.raw.toLocaleString('en-PH', { minimumFractionDigits: 2 });
+                                } else {
+                                    return 'Orders: ' + context.raw;
+                                }
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 11 } }
+                    },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: { display: true, text: 'Revenue (₱)' },
+                        grid: { borderDash: [5, 5] }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: { display: true, text: 'Orders' },
+                        grid: { drawOnChartArea: false }
+                    }
+                }
+            }
+        });
+    }
+
+    function updateOrderStatusChart(completed, pending) {
+        const ctx = document.getElementById('orderStatusChart').getContext('2d');
+        
+        if (orderStatusChart) {
+            orderStatusChart.destroy();
+        }
+
+        orderStatusChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Completed', 'Pending'],
+                datasets: [{
+                    data: [completed, pending],
+                    backgroundColor: ['#10b981', '#f59e0b'],
+                    borderWidth: 0,
+                    cutout: '70%'
+                }]
+            },
+            options: {
+                maintainAspectRatio: true,
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            usePointStyle: true,
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Load data on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        loadSalesPerformance(30);
+
+        // Add event listener for date range selector
+        document.getElementById('dateRangeSelector').addEventListener('change', (e) => {
+            loadSalesPerformance(parseInt(e.target.value));
+        });
+    });
+
+    // Reload data every 10 minutes
+    setInterval(() => {
+        const days = document.getElementById('dateRangeSelector').value;
+        loadSalesPerformance(parseInt(days));
+    }, 10 * 60 * 1000);
+</script>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card rounded-3 border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="small fw-bold text-muted text-uppercase">Conversion</span>
+                        <i class="fas fa-redo text-muted opacity-50"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1">28.4%</h3>
+                    <span class="smallest text-danger fw-bold"><i class="fas fa-caret-down"></i> 2.1%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card rounded-4 mb-4 overflow-hidden border-0 shadow-sm">
+        <div class="card-header border-bottom-0 d-flex justify-content-between align-items-center bg-white px-4 pt-4">
+            <h6 class="fw-bold mb-0">Detailed Sales Log</h6>
+            <button class="btn btn-outline-danger btn-sm fw-bold px-3">
+                <i class="fas fa-file-pdf me-2"></i>Export PDF
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="mb-0 table align-middle">
+                <thead class="bg-light">
+                    <tr class="smallest text-muted text-uppercase">
+                        <th class="py-3 ps-4">Transaction Date</th>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Amount</th>
+                        <th>Items</th>
+                        <th class="pe-4">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="small ps-4">Feb 09, 2025</td>
+                        <td><code class="text-primary fw-bold">#ORD-001</code></td>
+                        <td class="fw-bold text-dark">ABC Manufacturing</td>
+                        <td class="fw-bold">₱5,200.00</td>
+                        <td><span class="badge bg-light text-dark border">12 Units</span></td>
+                        <td class="pe-4"><span class="badge bg-soft-success text-success px-3">Completed</span></td>
+                    </tr>
+                    <tr>
+                        <td class="small ps-4">Feb 08, 2025</td>
+                        <td><code class="text-primary fw-bold">#ORD-002</code></td>
+                        <td class="fw-bold text-dark">XYZ Industries</td>
+                        <td class="fw-bold">₱3,450.00</td>
+                        <td><span class="badge bg-light text-dark border">8 Units</span></td>
+                        <td class="pe-4"><span class="badge bg-soft-success text-success px-3">Completed</span></td>
+                    </tr>
+                    <tr>
+                        <td class="small ps-4">Feb 07, 2025</td>
+                        <td><code class="text-primary fw-bold">#ORD-003</code></td>
+                        <td class="fw-bold text-dark">Acme Corp</td>
+                        <td class="fw-bold">₱8,900.00</td>
+                        <td><span class="badge bg-light text-dark border">22 Units</span></td>
+                        <td class="pe-4"><span class="badge bg-warning text-warning bg-opacity-25 px-3">Processing</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    body {
+        background-color: #f4f7f9;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .bg-soft-primary-light {
+        background-color: #f0f7ff;
+        border: 1px solid #e0e7ff;
+    }
+
+    .bg-soft-success {
+        background-color: #dcfce7;
+        color: #166534;
+    }
+
+    .smallest {
+        font-size: 0.65rem;
+        letter-spacing: 0.05rem;
+    }
+
+    .rounded-4 {
+        border-radius: 1rem !important;
+    }
+
+    code {
+        font-size: 0.8rem;
+        background: #e0f2fe;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+    }
+
+    /* Better alignment for the outline button */
+    .btn-outline-danger {
+        border-color: #f8d7da;
+    }
+
+        .btn-outline-danger:hover {
+            background-color: #dc3545;
+            border-color: #dc3545;
+        }
+</style>

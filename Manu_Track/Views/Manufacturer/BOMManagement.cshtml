@@ -1,0 +1,1534 @@
+﻿@{
+    ViewData["Title"] = "BOM Management";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    :root {
+        --primary: #3b82f6;
+        --border-color: #e2e8f0;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+        --bg-light: #f8fafc;
+    }
+
+    .main-wrapper {
+        height: calc(100vh - 100px);
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
+    }
+
+    .table-container {
+        flex-grow: 1;
+        overflow-y: auto;
+    }
+
+    .table thead th {
+        position: sticky;
+        top: 0;
+        background-color: var(--bg-light);
+        z-index: 10;
+        border-bottom: 2px solid var(--border-color);
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 700;
+        color: var(--text-muted);
+    }
+
+    .component-list {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .modal .form-label {
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    /* Status pill - text-only with dot indicator */
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        font-size: 0.8rem;
+    }
+
+    .status-pill::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    .status-draft {
+        color: var(--text-muted);
+    }
+
+    .status-draft::before {
+        background: var(--text-muted);
+    }
+
+    .status-active {
+        color: #16a34a;
+    }
+
+    .status-active::before {
+        background: #16a34a;
+    }
+
+    .status-inactive {
+        color: #f97316;
+    }
+
+    .status-inactive::before {
+        background: #f97316;
+    }
+
+    .status-obsolete {
+        color: #dc2626;
+    }
+
+    .status-obsolete::before {
+        background: #dc2626;
+    }
+
+    /* Action buttons matching SuperAdmin btn-icon style */
+    .btn-icon {
+        background: transparent;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: 0.2s;
+    }
+
+    .btn-icon:hover {
+        background: var(--bg-light);
+        border-color: var(--primary);
+    }
+
+    .action-btns {
+        display: flex;
+        gap: 4px;
+        justify-content: flex-end;
+    }
+
+    /* Filter card */
+    .filter-card {
+        background: #fff;
+        padding: 1rem;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+    }
+
+    /* Content card */
+    .content-card {
+        background: #fff;
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+        overflow: hidden;
+    }
+</style>
+
+<div class="container-fluid main-wrapper">
+    <div class="mb-4">
+        <nav aria-label="breadcrumb">
+           
+        </nav>
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="mb-0"><i class="fas fa-sitemap text-primary me-2"></i>Bill of Materials Management</h4>
+                <small class="text-muted">Manage product components and versions</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-card mb-4">
+        <div class="row align-items-end g-3">
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1">Product</label>
+                    <select class="form-select" id="filterProduct" onchange="filterBOMs()">
+                        <option value="">All Products</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">Status</label>
+                    <select class="form-select" id="filterStatus" onchange="filterBOMs()">
+                        <option value="">All Status</option>
+                        <option value="Draft">Draft</option>
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Obsolete">Obsolete</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">Version</label>
+                    <select class="form-select" id="filterVersion" onchange="filterBOMs()">
+                        <option value="">All Versions</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1">Search</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" class="form-control border-start-0 ps-0" id="searchBOM" placeholder="Search materials..." onkeyup="filterBOMs()">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                        <i class="fas fa-redo me-1"></i>Reset Filters
+                    </button>
+                </div>
+            </div>
+    </div>
+
+    <div class="content-card flex-grow-1 d-flex flex-column shadow-sm">
+        <div class="card-header border-bottom d-flex justify-content-between align-items-center bg-white py-3">
+            <div>
+                <h5 class="mb-0">Bill of Materials List</h5>
+                <small class="text-muted">Total: <span id="bomCount">0</span> entries</small>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="showCreateBOMModal()">
+                <i class="fas fa-plus me-2"></i>Create New BOM
+            </button>
+        </div>
+        <div class="card-body table-container p-0" id="tableView">
+            <table class="table-hover mb-0 table align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Product</th>
+                        <th>Raw Material</th>
+                        <th>Quantity</th>
+                        <th>Version</th>
+                        <th>Status</th>
+                        <th>Effective Date</th>
+                        <th>Created By</th>
+                        <th class="pe-4 text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="bomTableBody">
+                    <tr>
+                        <td colspan="8" class="text-muted py-5 text-center">
+                            <i class="fas fa-spinner fa-spin fa-2x d-block mb-2 opacity-25"></i>
+                            <p class="mb-0">Loading BOMs...</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer border-top bg-white py-3" id="paginationFooter">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small">Show</span>
+                    <select class="form-select form-select-sm" id="pageSizeSelect" style="width: auto;" onchange="changePageSize(this.value)">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                    </select>
+                    <span class="text-muted small">entries</span>
+                </div>
+                <small class="text-muted" id="paginationInfo">Showing 0 to 0 of 0 entries</small>
+                <nav aria-label="BOM pagination">
+                    <ul class="pagination pagination-sm mb-0" id="paginationControls"></ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create BOM Modal - Multiple Components Support -->
+<div class="modal fade" id="createBOMModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom-0">
+                <h5 class="modal-title fw-bold"><i class="fas fa-plus-circle text-primary me-2"></i>Create New BOM</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createBOMForm">
+                    <!-- Step 1: Product Selection and BOM Information -->
+                    <div class="card mb-3 shadow-sm">
+                        <div class="card-header bg-light border-bottom-0">
+                            <h6 class="mb-0"><i class="fas fa-info-circle text-primary me-2"></i>BOM Information</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Product <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="bomProductId" required onchange="onProductChanged()">
+                                        <option value="">Select Product...</option>
+                                    </select>
+                                    <small class="form-text text-muted">Select the finished product to create BOM for</small>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Version <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="bomVersion" value="1.0" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Status <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="bomStatus">
+                                        <option value="Draft">Draft</option>
+                                        <option value="Active">Active</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Effective Date</label>
+                                    <input type="datetime-local" class="form-control" id="bomEffectiveDate">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">General Notes</label>
+                                    <input type="text" class="form-control" id="bomGeneralNotes" placeholder="General BOM notes...">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Components -->
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-light border-bottom-0 d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0"><i class="fas fa-layer-group text-primary me-2"></i>Components / Raw Materials</h6>
+                            <div>
+                                <button type="button" class="btn btn-sm btn-outline-info me-2" onclick="checkMaterialAvailability()" id="checkAvailabilityBtn" style="display: none;">
+                                    <i class="fas fa-search me-1"></i>Check Availability
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-success" onclick="addComponentRow()">
+                                    <i class="fas fa-plus me-1"></i>Add Component
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="border-top table align-middle" id="componentsTable">
+                                    <thead class="table-light text-muted small">
+                                        <tr>
+                                            <th width="35%">Raw Material / Component <span class="text-danger">*</span></th>
+                                            <th width="20%">Quantity <span class="text-danger">*</span></th>
+                                            <th width="15%">Unit <span class="text-danger">*</span></th>
+                                            <th width="25%">Notes</th>
+                                            <th width="5%">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="componentsTableBody">
+                                        <!-- Component rows will be added here dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="text-muted small mt-2">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Add all components/raw materials required to manufacture this product.
+                                You can add multiple components.
+                            </div>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="createMultipleBOMs()">
+                    <i class="fas fa-save me-1"></i>Create
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit BOM Modal -->
+<div class="modal fade" id="editBOMModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom-0">
+                <h5 class="modal-title fw-bold"><i class="fas fa-edit text-warning me-2"></i>Edit BOM</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editBOMForm">
+                    <input type="hidden" id="editBOMId">
+                    <input type="hidden" id="editProductId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Product</label>
+                            <input type="text" class="form-control" id="editProductName" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Raw Material <span class="text-danger">*</span></label>
+                            <select class="form-select" id="editRawMaterialId" required>
+                                <option value="">Loading...</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Quantity Required</label>
+                            <input type="number" class="form-control" id="editQuantity" step="0.01" min="0.01">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Unit</label>
+                            <select class="form-select" id="editUnit">
+                                <option value="pcs">Pieces (pcs)</option>
+                                <option value="kg">Kilograms (kg)</option>
+                                <option value="g">Grams (g)</option>
+                                <option value="m">Meters (m)</option>
+                                <option value="cm">Centimeters (cm)</option>
+                                <option value="L">Liters (L)</option>
+                                <option value="ml">Milliliters (ml)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Version</label>
+                            <input type="text" class="form-control" id="editVersion">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" id="editStatus">
+                                <option value="Draft">Draft</option>
+                                <option value="Active">Active</option>
+                                <option value="Inactive">Inactive</option>
+                                <option value="Obsolete">Obsolete</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Effective Date</label>
+                            <input type="datetime-local" class="form-control" id="editEffectiveDate">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Notes</label>
+                            <textarea class="form-control" id="editNotes" rows="3"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="updateBOM()">
+                    <i class="fas fa-save me-1"></i>Update BOM
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BOM Details Modal -->
+<div class="modal fade" id="bomDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom-0">
+                <h5 class="modal-title fw-bold"><i class="fas fa-info-circle text-info me-2"></i>BOM Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="bomDetailsContent">
+                <!-- Content loaded dynamically -->
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let allBOMs = [];
+    let filteredBOMs = [];
+    let currentPage = 1;
+    let pageSize = 10;
+
+    // Load initial data
+    $(document).ready(function() {
+        loadProducts();
+        loadBOMs();
+    });
+
+    async function loadProducts() {
+        try {
+            // Load finished products for the product dropdown (products that can be manufactured)
+            const finishedResponse = await fetch('/Manufacturer/GetFinishedProducts');
+            if (!finishedResponse.ok) { console.error('Failed to load products:', finishedResponse.status); return; }
+            const finishedResult = await finishedResponse.json();
+            
+            if (finishedResult.success) {
+                const productSelects = ['#bomProductId', '#filterProduct'];
+                productSelects.forEach(selector => {
+                    const $select = $(selector);
+                    const isFilter = selector === '#filterProduct';
+                    $select.empty();
+                    $select.append(`<option value="">${isFilter ? 'All Products' : 'Select Product...'}</option>`);
+                    finishedResult.data.forEach(product => {
+                        $select.append(`<option value="${product.id}">${product.name} (${product.category})</option>`);
+                    });
+                });
+            }
+        } catch (error) {
+            console.error('Error loading products:', error);
+        }
+    }
+
+    async function loadBOMs() {
+        try {
+            const response = await fetch('/Manufacturer/GetAllBOMs');
+            if (!response.ok) { console.error('Failed to load BOMs:', response.status); showEmptyState(); return; }
+            const result = await response.json();
+            
+            if (result.success) {
+                allBOMs = result.data || [];
+                filteredBOMs = allBOMs;
+                currentPage = 1;
+                $('#bomCount').text(allBOMs.length);
+                populateVersionFilter();
+                renderBOMs(allBOMs);
+            } else {
+                showEmptyState();
+            }
+        } catch (error) {
+            console.error('Error loading BOMs:', error);
+            showEmptyState();
+        }
+    }
+
+    function renderBOMs(boms) {
+        const tbody = $('#bomTableBody');
+        tbody.empty();
+
+        if (!boms || boms.length === 0) {
+            tbody.append(`
+                <tr>
+                    <td colspan="8" class="text-muted py-5 text-center">
+                        <i class="fas fa-inbox fa-2x d-block mb-2 opacity-25"></i>
+                        <p class="mb-0">No BOMs found</p>
+                        <small>Try adjusting your filters or create a new BOM</small>
+                    </td>
+                </tr>
+            `);
+            renderPagination(0);
+            return;
+        }
+
+        const start = (currentPage - 1) * pageSize;
+        const paginated = boms.slice(start, start + pageSize);
+
+        paginated.forEach(bom => {
+            const statusClass = getStatusClass(bom.status);
+            const effectiveDate = bom.effectiveDate ? new Date(bom.effectiveDate).toLocaleDateString() : 'Not set';
+            
+            tbody.append(`
+                <tr>
+                    <td class="ps-4">
+                        <strong>${bom.productName}</strong>
+                        <br><small class="text-muted">${bom.category || ''}</small>
+                    </td>
+                    <td>
+                        <strong>${bom.rawMaterialName}</strong>
+                        <br><small class="text-muted">${bom.rawMaterialCategory || ''}</small>
+                    </td>
+                    <td><strong>${bom.quantityRequired}</strong> ${bom.unit}</td>
+                    <td><span class="text-primary fw-bold">${bom.version}</span></td>
+                    <td>
+                        <span class="status-pill ${statusClass}">${bom.status}</span>
+                    </td>
+                    <td>${effectiveDate}</td>
+                    <td>${bom.createdBy || 'N/A'}</td>
+                    <td class="pe-4 text-end">
+                        <div class="action-btns">
+                            <button class="btn btn-icon" onclick="viewBOMDetails(${bom.bomId})" title="View Details">
+                                <i class="fas fa-eye text-info"></i>
+                            </button>
+                            <button class="btn btn-icon" onclick="editBOM(${bom.bomId})" title="Edit">
+                                <i class="fas fa-edit text-primary"></i>
+                            </button>
+                            ${bom.isActive ?
+                                `<button class="btn btn-icon" onclick="deactivateBOM(${bom.bomId})" title="Deactivate">
+                                    <i class="fas fa-ban text-warning"></i>
+                                </button>` :
+                                `<button class="btn btn-icon" onclick="activateBOM(${bom.bomId})" title="Activate">
+                                    <i class="fas fa-check text-success"></i>
+                                </button>`
+                            }
+                            <button class="btn btn-icon" onclick="archiveBOM(${bom.bomId})" title="Archive">
+                                <i class="fas fa-archive text-secondary"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `);
+        });
+        renderPagination(boms.length);
+    }
+
+    function renderPagination(totalItems) {
+        const totalPages = Math.ceil(totalItems / pageSize);
+        const start = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+        const end = Math.min(currentPage * pageSize, totalItems);
+
+        $('#paginationInfo').text(`Showing ${start} to ${end} of ${totalItems} entries`);
+
+        const $controls = $('#paginationControls');
+        $controls.empty();
+
+        if (totalPages <= 1) return;
+
+        $controls.append(`<li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="goToPage(${currentPage - 1}); return false;">&laquo;</a>
+        </li>`);
+
+        const maxVisible = 5;
+        let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+        let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+        if (endPage - startPage < maxVisible - 1) startPage = Math.max(1, endPage - maxVisible + 1);
+
+        if (startPage > 1) {
+            $controls.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(1); return false;">1</a></li>`);
+            if (startPage > 2) $controls.append(`<li class="page-item disabled"><span class="page-link">&hellip;</span></li>`);
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+            $controls.append(`<li class="page-item ${i === currentPage ? 'active' : ''}">
+                <a class="page-link" href="#" onclick="goToPage(${i}); return false;">${i}</a>
+            </li>`);
+        }
+
+        if (endPage < totalPages) {
+            if (endPage < totalPages - 1) $controls.append(`<li class="page-item disabled"><span class="page-link">&hellip;</span></li>`);
+            $controls.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(${totalPages}); return false;">${totalPages}</a></li>`);
+        }
+
+        $controls.append(`<li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="goToPage(${currentPage + 1}); return false;">&raquo;</a>
+        </li>`);
+    }
+
+    function goToPage(page) {
+        const totalPages = Math.ceil(filteredBOMs.length / pageSize);
+        if (page < 1 || page > totalPages) return;
+        currentPage = page;
+        renderBOMs(filteredBOMs);
+    }
+
+    function changePageSize(size) {
+        pageSize = parseInt(size);
+        currentPage = 1;
+        renderBOMs(filteredBOMs);
+    }
+
+    function getStatusClass(status) {
+        const classes = {
+            'Draft': 'status-draft',
+            'Active': 'status-active',
+            'Inactive': 'status-inactive',
+            'Obsolete': 'status-obsolete'
+        };
+        return classes[status] || 'status-draft';
+    }
+
+    function filterBOMs() {
+        const productId = $('#filterProduct').val();
+        const status = $('#filterStatus').val();
+        const version = $('#filterVersion').val();
+        const search = $('#searchBOM').val().toLowerCase();
+
+        filteredBOMs = allBOMs.filter(bom => {
+            return (!productId || bom.productItemId == productId) &&
+                   (!status || bom.status === status) &&
+                   (!version || bom.version === version) &&
+                   (!search || 
+                    bom.productName.toLowerCase().includes(search) ||
+                    bom.rawMaterialName.toLowerCase().includes(search));
+        });
+
+        currentPage = 1;
+        renderBOMs(filteredBOMs);
+        $('#bomCount').text(filteredBOMs.length);
+    }
+
+    function populateVersionFilter() {
+        const versions = [...new Set(allBOMs.map(bom => bom.version))];
+        const $select = $('#filterVersion');
+        $select.empty();
+        $select.append('<option value="">All Versions</option>');
+        versions.forEach(version => {
+            $select.append(`<option value="${version}">${version}</option>`);
+        });
+    }
+
+    function resetFilters() {
+        $('#filterProduct').val('');
+        $('#filterStatus').val('');
+        $('#filterVersion').val('');
+        $('#searchBOM').val('');
+        filterBOMs();
+    }
+
+    let componentRowCounter = 0;
+    let productMaterials = [];       // Cached materials for the selected product
+    let productMaterialsLoaded = false;
+
+    // Called when the product dropdown changes
+    async function onProductChanged() {
+        const productId = $('#bomProductId').val();
+        productMaterials = [];
+        productMaterialsLoaded = false;
+
+        // Clear existing component rows
+        $('#componentsTableBody').empty();
+        componentRowCounter = 0;
+
+        if (!productId) {
+            // No product selected - show prompt
+            $('#componentsTableBody').html(`
+                <tr id="noProductRow">
+                    <td colspan="5" class="text-muted py-4 text-center">
+                        <i class="fas fa-hand-pointer fa-2x d-block mb-2 opacity-25"></i>
+                        <p class="mb-0">Please select a product first</p>
+                        <small>Components will load automatically based on the selected product</small>
+                    </td>
+                </tr>
+            `);
+            return;
+        }
+
+        try {
+            // Load all available raw materials, excluding the selected product itself
+            const response = await fetch(`/Manufacturer/GetAvailableRawMaterials?excludeProductId=${productId}`);
+            if (!response.ok) { console.error('Failed to load materials:', response.status); return; }
+            const result = await response.json();
+
+            if (result.success && result.data) {
+                // Filter out materials that already have BOM entries for this product+version
+                const version = $('#bomVersion').val() || '1.0';
+                const existingMaterialIds = allBOMs
+                    .filter(b => b.productItemId == productId && b.version === version)
+                    .map(b => b.rawMaterialId);
+
+                productMaterials = result.data.filter(m => !existingMaterialIds.includes(m.id));
+            }
+
+            productMaterialsLoaded = true;
+
+            if (productMaterials.length === 0) {
+                $('#componentsTableBody').html(`
+                    <tr id="noMaterialsRow">
+                        <td colspan="5" class="text-muted py-4 text-center">
+                            <i class="fas fa-exclamation-triangle fa-2x d-block text-warning mb-2 opacity-50"></i>
+                            <p class="mb-0">No components found for this product</p>
+                            <small>Please add components/raw materials to the system first</small>
+                        </td>
+                    </tr>
+                `);
+                return;
+            }
+
+            // Add first component row with the loaded materials
+            addComponentRow();
+        } catch (error) {
+            console.error('Error loading product components:', error);
+            Swal.fire('Error', 'Failed to load components for selected product', 'error');
+        }
+    }
+
+    async function addComponentRow() {
+        // Ensure a product is selected
+        const productId = $('#bomProductId').val();
+        if (!productId) {
+            Swal.fire('Warning', 'Please select a product first', 'warning');
+            return;
+        }
+
+        // If materials haven't been loaded yet (e.g. user clicks "Add Component" before product change finished)
+        if (!productMaterialsLoaded) {
+            await onProductChanged();
+            return;
+        }
+
+        // Remove the "no product" or "no materials" placeholder rows
+        $('#noProductRow').remove();
+        $('#noMaterialsRow').remove();
+
+        componentRowCounter++;
+        const rowId = `componentRow_${componentRowCounter}`;
+
+        // Build options from cached product-specific materials
+        let rawMaterialsOptions = '<option value="">Select Material...</option>';
+
+        if (productMaterials.length > 0) {
+            // Get already-selected material IDs to prevent duplicates
+            const selectedIds = [];
+            $('#componentsTableBody tr .component-material').each(function () {
+                const val = $(this).val();
+                if (val) selectedIds.push(parseInt(val));
+            });
+
+            productMaterials.forEach(material => {
+                const disabled = selectedIds.includes(material.id) ? 'disabled' : '';
+                rawMaterialsOptions += `<option value="${material.id}" data-unit="${material.unit}" ${disabled}>${material.name} (${material.category}) - $${material.unitCost}/${material.unit}</option>`;
+            });
+        }
+
+        const row = `
+            <tr id="${rowId}" data-row-id="${componentRowCounter}">
+                <td>
+                    <select class="form-select form-select-sm component-material" required onchange="updateUnitFromMaterial(${componentRowCounter})">
+                        ${rawMaterialsOptions}
+                    </select>
+                </td>
+                <td>
+                    <input type="number" class="form-control form-control-sm component-quantity" 
+                           step="0.01" min="0.01" placeholder="Qty" required>
+                </td>
+                <td>
+                    <select class="form-select form-select-sm component-unit" required>
+                        <option value="pcs">Pieces (pcs)</option>
+                        <option value="kg">Kilograms (kg)</option>
+                        <option value="g">Grams (g)</option>
+                        <option value="m">Meters (m)</option>
+                        <option value="cm">Centimeters (cm)</option>
+                        <option value="L">Liters (L)</option>
+                        <option value="ml">Milliliters (ml)</option>
+                    </select>
+                </td>
+                <td>
+                    <input type="text" class="form-control form-control-sm component-notes" placeholder="Notes...">
+                </td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeComponentRow('${rowId}')" 
+                            title="Remove component">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        
+        
+        
+        $('#componentsTableBody').append(row);
+        $('#checkAvailabilityBtn').show();
+    }
+
+    function updateUnitFromMaterial(rowId) {
+        const $row = $(`tr[data-row-id="${rowId}"]`);
+        const $select = $row.find('.component-material');
+        const $unitSelect = $row.find('.component-unit');
+        
+        const selectedOption = $select.find('option:selected');
+        const unit = selectedOption.data('unit');
+        
+        if (unit) {
+            if ($unitSelect.find(`option[value="${unit}"]`).length === 0) {
+                $unitSelect.append(`<option value="${unit}">${unit}</option>`);
+            }
+            $unitSelect.val(unit);
+        }
+
+        if ($select.val()) {
+            $('#checkAvailabilityBtn').show();
+        }
+        
+        // Clear any existing availability indicators when material changes
+        $row.find('.availability-indicator').remove();
+    }
+
+    function removeComponentRow(rowId) {
+        const rowCount = $('#componentsTableBody tr .component-material').length;
+        
+        if (rowCount <= 1) {
+            Swal.fire('Warning', 'You must have at least one component in the BOM', 'warning');
+            return;
+        }
+        
+        $(`#${rowId}`).remove();
+        
+        // Hide availability button if no components remain
+        const remainingComponents = $('#componentsTableBody tr .component-material').filter(function() {
+            return $(this).val() !== '';
+        }).length;
+        
+        if (remainingComponents === 0) {
+            $('#checkAvailabilityBtn').hide();
+        }
+    }
+
+    async function createMultipleBOMs() {
+        // Validate product selection
+        const productId = parseInt($('#bomProductId').val());
+        if (!productId) {
+            Swal.fire('Error', 'Please select a product', 'error');
+            return;
+        }
+
+        // Capture product name for success message
+        const productName = $('#bomProductId option:selected').text();
+
+        // Get BOM information
+        const version = $('#bomVersion').val() || '1.0';
+        const status = $('#bomStatus').val() || 'Draft';
+        const effectiveDate = $('#bomEffectiveDate').val() || null;
+        const generalNotes = $('#bomGeneralNotes').val() || '';
+
+        // Collect all component rows (only rows with .component-material select)
+        const components = [];
+        let isValid = true;
+        let errorMessage = '';
+
+        $('#componentsTableBody tr').each(function() {
+            const $row = $(this);
+            const $materialSelect = $row.find('.component-material');
+
+            // Skip placeholder/info rows that don't have component fields
+            if ($materialSelect.length === 0) return true; // continue
+
+            const materialId = parseInt($materialSelect.val());
+            const quantity = parseFloat($row.find('.component-quantity').val());
+            const unit = $row.find('.component-unit').val();
+            const notes = $row.find('.component-notes').val() || '';
+
+            if (!materialId || isNaN(materialId)) {
+                isValid = false;
+                errorMessage = 'Please select a raw material for all components';
+                return false;
+            }
+
+            if (!quantity || quantity <= 0) {
+                isValid = false;
+                errorMessage = 'Please enter a valid quantity for all components';
+                return false;
+            }
+
+            if (!unit) {
+                isValid = false;
+                errorMessage = 'Please select a unit for all components';
+                return false;
+            }
+
+            components.push({
+                ProductItem_Id: productId,
+                RawMaterial_Id: materialId,
+                QuantityRequired: quantity,
+                Unit: unit,
+                Version: version,
+                Status: status,
+                EffectiveDate: effectiveDate,
+                Notes: notes || generalNotes || ''
+            });
+        });
+
+        if (!isValid) {
+            Swal.fire('Error', errorMessage, 'error');
+            return;
+        }
+
+        if (components.length === 0) {
+            Swal.fire('Error', 'Please add at least one component', 'error');
+            return;
+        }
+
+        // Show loading
+        Swal.fire({
+            title: 'Creating BOM...',
+            html: `Creating BOM with ${components.length} component(s)`,
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
+        try {
+            // Create each component as a separate BOM entry
+            let successCount = 0;
+            let failCount = 0;
+            const errors = [];
+
+            for (const component of components) {
+                try {
+                    const response = await fetch('/Manufacturer/CreateBOM', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(component)
+                    });
+
+                    if (!response.ok) {
+                        failCount++;
+                        errors.push(`Server error (${response.status})`);
+                        continue;
+                    }
+
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        successCount++;
+                    } else {
+                        failCount++;
+                        errors.push(result.message);
+                    }
+                } catch (error) {
+                    failCount++;
+                    errors.push(error.message);
+                }
+            }
+
+            Swal.close();
+
+            if (successCount === components.length) {
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'BOM Created Successfully!',
+                    html: `
+                        <p>The BOM for <strong>${productName}</strong> has been created successfully.</p>
+                        <p><strong>${successCount}</strong> component(s) added &mdash; Version <strong>${version}</strong> (${status})</p>
+                    `,
+                    confirmButtonText: 'OK'
+                });
+                const createModalInst = bootstrap.Modal.getInstance(document.getElementById('createBOMModal'));
+                if (createModalInst) createModalInst.hide();
+                loadBOMs();
+            } else if (successCount > 0) {
+                await Swal.fire({
+                    icon: 'warning',
+                    title: 'Partial Success',
+                    html: `
+                        <p>BOM for <strong>${productName}</strong> was partially created.</p>
+                        <p><strong>${successCount}</strong> component(s) created successfully</p>
+                        <p><strong>${failCount}</strong> component(s) failed</p>
+                        ${errors.length > 0 ? `<p class="text-danger small">Errors: ${errors.join(', ')}</p>` : ''}
+                    `,
+                    confirmButtonText: 'OK'
+                });
+                loadBOMs();
+            } else {
+                await Swal.fire({
+                    icon: 'error',
+                    title: 'Failed to Create BOM',
+                    html: `<p>All components failed to create</p>
+                           ${errors.length > 0 ? `<p class="text-danger small">${errors.join('<br>')}</p>` : ''}`,
+                    confirmButtonText: 'OK'
+                });
+            }
+        } catch (error) {
+            Swal.close();
+            Swal.fire('Error', 'Failed to create BOM: ' + error.message, 'error');
+        }
+    }
+
+    async function editBOM(bomId) {
+        try {
+            const response = await fetch(`/Manufacturer/GetBOMDetails?bomId=${bomId}`);
+            if (!response.ok) { Swal.fire('Error', 'Failed to load BOM details', 'error'); return; }
+            const result = await response.json();
+
+            if (result.success) {
+                const bom = result.data;
+                $('#editBOMId').val(bom.bomId);
+                $('#editProductId').val(bom.productId);
+                $('#editProductName').val(bom.productName);
+
+                // Load available raw materials for this product
+                const $materialSelect = $('#editRawMaterialId');
+                $materialSelect.empty().append('<option value="">Loading materials...</option>');
+
+                try {
+                    const matResponse = await fetch(`/Manufacturer/GetAvailableRawMaterials?excludeProductId=${bom.productId}`);
+                    const matResult = matResponse.ok ? await matResponse.json() : { success: false };
+
+                    $materialSelect.empty().append('<option value="">Select Material...</option>');
+                    if (matResult.success && matResult.data) {
+                        matResult.data.forEach(material => {
+                            $materialSelect.append(`<option value="${material.id}">${material.name} (${material.category})</option>`);
+                        });
+                    }
+                    $materialSelect.val(bom.rawMaterialId);
+                } catch (e) {
+                    $materialSelect.empty().append(`<option value="${bom.rawMaterialId}">${bom.rawMaterialName}</option>`);
+                }
+
+                $('#editQuantity').val(bom.quantityRequired);
+                const $editUnitSel = $('#editUnit');
+                if (bom.unit && $editUnitSel.find(`option[value="${bom.unit}"]`).length === 0) {
+                    $editUnitSel.append(`<option value="${bom.unit}">${bom.unit}</option>`);
+                }
+                $editUnitSel.val(bom.unit);
+                $('#editVersion').val(bom.version);
+                $('#editStatus').val(bom.status);
+                $('#editEffectiveDate').val(bom.effectiveDate ? new Date(bom.effectiveDate).toISOString().slice(0, 16) : '');
+                $('#editNotes').val(bom.notes || '');
+
+                const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('editBOMModal'));
+                modal.show();
+            }
+        } catch (error) {
+            Swal.fire('Error', 'Failed to load BOM details', 'error');
+        }
+    }
+
+    async function updateBOM() {
+        const rawMaterialId = parseInt($('#editRawMaterialId').val());
+        if (!rawMaterialId) {
+            Swal.fire('Error', 'Please select a raw material', 'error');
+            return;
+        }
+
+        const data = {
+            BOM_Id: parseInt($('#editBOMId').val()),
+            RawMaterial_Id: rawMaterialId,
+            QuantityRequired: parseFloat($('#editQuantity').val()),
+            Unit: $('#editUnit').val(),
+            Version: $('#editVersion').val(),
+            Status: $('#editStatus').val(),
+            EffectiveDate: $('#editEffectiveDate').val() || null,
+            Notes: $('#editNotes').val() || ''
+        };
+
+        try {
+            const response = await fetch('/Manufacturer/UpdateBOM', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (!response.ok) { Swal.fire('Error', 'Server error updating BOM', 'error'); return; }
+            const result = await response.json();
+            
+            if (result.success) {
+                Swal.fire('Success', result.message, 'success');
+                const editModalInst = bootstrap.Modal.getInstance(document.getElementById('editBOMModal'));
+                if (editModalInst) editModalInst.hide();
+                loadBOMs();
+            } else {
+                Swal.fire('Error', result.message, 'error');
+            }
+        } catch (error) {
+            Swal.fire('Error', 'Failed to update BOM', 'error');
+        }
+    }
+
+    async function activateBOM(bomId) {
+        const result = await Swal.fire({
+            title: 'Activate BOM?',
+            text: 'This will make this BOM version active for production',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, activate it',
+            cancelButtonText: 'Cancel'
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+            const response = await fetch('/Manufacturer/ActivateBOM', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ BOM_Id: bomId })
+            });
+
+            if (!response.ok) { Swal.fire('Error', 'Server error activating BOM', 'error'); return; }
+            const data = await response.json();
+            
+            if (data.success) {
+                Swal.fire('Success', data.message, 'success');
+                loadBOMs();
+            } else {
+                Swal.fire('Error', data.message, 'error');
+            }
+        } catch (error) {
+            Swal.fire('Error', 'Failed to activate BOM', 'error');
+        }
+    }
+
+    async function archiveBOM(bomId) {
+        const bomEntry = allBOMs.find(b => b.bomId === bomId);
+        const productName = bomEntry ? bomEntry.productName : '';
+        const rawMaterialName = bomEntry ? bomEntry.rawMaterialName : '';
+
+        const result = await Swal.fire({
+            title: 'Archive BOM?',
+            html: `<p>This will move the BOM entry to the Archive History and remove it from the active list.</p>
+                   <p><strong>Product:</strong> ${productName}<br>
+                   <strong>Material:</strong> ${rawMaterialName}</p>`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#6c757d',
+            confirmButtonText: 'Archive',
+            cancelButtonText: 'Cancel'
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+            const response = await fetch('/Manufacturer/ArchiveBOM', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ BOM_Id: bomId })
+            });
+
+            if (!response.ok) { Swal.fire('Error', 'Server error archiving BOM', 'error'); return; }
+            const data = await response.json();
+
+            if (data.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Archived!',
+                    text: data.message,
+                    confirmButtonText: 'OK'
+                });
+                loadBOMs();
+            } else {
+                Swal.fire('Error', data.message, 'error');
+            }
+        } catch (error) {
+            Swal.fire('Error', 'Failed to archive BOM', 'error');
+        }
+    }
+
+    async function deactivateBOM(bomId) {
+        const result = await Swal.fire({
+            title: 'Deactivate BOM?',
+            text: 'This will deactivate this BOM version',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, deactivate',
+            cancelButtonText: 'Cancel'
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+            const response = await fetch('/Manufacturer/DeactivateBOM', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ BOM_Id: bomId })
+            });
+
+            if (!response.ok) { Swal.fire('Error', 'Server error deactivating BOM', 'error'); return; }
+            const data = await response.json();
+            
+            if (data.success) {
+                Swal.fire('Success', data.message, 'success');
+                loadBOMs();
+            } else {
+                Swal.fire('Error', data.message, 'error');
+            }
+        } catch (error) {
+            Swal.fire('Error', 'Failed to deactivate BOM', 'error');
+        }
+    }
+
+    async function viewBOMDetails(bomId) {
+        try {
+            const response = await fetch(`/Manufacturer/GetBOMDetails?bomId=${bomId}`);
+            if (!response.ok) { Swal.fire('Error', 'Failed to load BOM details', 'error'); return; }
+            const result = await response.json();
+
+            if (result.success) {
+                const bom = result.data;
+                const inventory = bom.inventory;
+                
+                const content = `
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-header bg-light border-bottom-0">
+                                    <h6 class="mb-0"><i class="fas fa-box text-primary me-2"></i>Product Information</h6>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table-sm mb-0 table">
+                                        <tr><td class="text-muted">Product:</td><td><strong>${bom.productName}</strong></td></tr>
+                                        <tr><td class="text-muted">Version:</td><td><span class="text-primary fw-bold">${bom.version}</span></td></tr>
+                                        <tr><td class="text-muted">Status:</td><td><span class="status-pill ${getStatusClass(bom.status)}">${bom.status}</span></td></tr>
+                                        <tr><td class="text-muted">Active:</td><td>${bom.isActive ? '<span class="text-success"><i class="fas fa-check-circle"></i> Yes</span>' : '<span class="text-danger"><i class="fas fa-times-circle"></i> No</span>'}</td></tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-header bg-light border-bottom-0">
+                                    <h6 class="mb-0"><i class="fas fa-tools text-info me-2"></i>Material Information</h6>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table-sm mb-0 table">
+                                        <tr><td class="text-muted">Material:</td><td><strong>${bom.rawMaterialName}</strong></td></tr>
+                                        <tr><td class="text-muted">Quantity:</td><td><strong>${bom.quantityRequired} ${bom.unit}</strong></td></tr>
+                                        <tr><td class="text-muted">Unit Cost:</td><td>$${bom.unitCost.toFixed(2)}</td></tr>
+                                        <tr><td class="text-muted">Total Cost:</td><td><strong>$${bom.totalCost.toFixed(2)}</strong></td></tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        ${inventory ? `
+                        <div class="col-12">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-header bg-light border-bottom-0">
+                                    <h6 class="mb-0"><i class="fas fa-warehouse text-success me-2"></i>Inventory Status</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row text-center">
+                                        <div class="col-md-4 mb-md-0 mb-2">
+                                            <div class="text-muted small">Available</div>
+                                            <h4 class="text-dark mb-0">${inventory.available} ${bom.unit}</h4>
+                                        </div>
+                                        <div class="col-md-4 mb-md-0 mb-2">
+                                            <div class="text-muted small">Minimum</div>
+                                            <h4 class="text-dark mb-0">${inventory.minimum} ${bom.unit}</h4>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="text-muted small">Status</div>
+                                            <h4 class="mb-0">
+                                                ${inventory.isLowStock ? '<span class="badge bg-warning text-dark"><i class="fas fa-exclamation-triangle"></i> Low Stock</span>' : '<span class="badge bg-success"><i class="fas fa-check-circle"></i> In Stock</span>'}
+                                            </h4>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        ` : ''}
+                        <div class="col-12">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-header bg-light border-bottom-0">
+                                    <h6 class="mb-0"><i class="fas fa-info-circle text-secondary me-2"></i>Additional Information</h6>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table-sm mb-0 table">
+                                        <tr><td class="text-muted">Effective Date:</td><td>${bom.effectiveDate ? new Date(bom.effectiveDate).toLocaleString() : 'Not set'}</td></tr>
+                                        <tr><td class="text-muted">Expiry Date:</td><td>${bom.expiryDate ? new Date(bom.expiryDate).toLocaleString() : 'Not set'}</td></tr>
+                                        <tr><td class="text-muted">Created By:</td><td>${bom.createdBy || 'N/A'}</td></tr>
+                                        <tr><td class="text-muted">Created At:</td><td>${new Date(bom.createdAt).toLocaleString()}</td></tr>
+                                        <tr><td class="text-muted">Approved By:</td><td>${bom.approvedBy || 'Not approved'}</td></tr>
+                                        <tr><td class="text-muted">Approved At:</td><td>${bom.approvedAt ? new Date(bom.approvedAt).toLocaleString() : 'Not approved'}</td></tr>
+                                    </table>
+                                    ${bom.notes ? `<div class="mt-3"><strong>Notes:</strong><p class="mb-0">${bom.notes}</p></div>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                $('#bomDetailsContent').html(content);
+                const modal = new bootstrap.Modal($('#bomDetailsModal'));
+                modal.show();
+            }
+        } catch (error) {
+            Swal.fire('Error', 'Failed to load BOM details', 'error');
+        }
+    }
+
+    function showEmptyState() {
+        $('#bomTableBody').html(`
+            <tr>
+                <td colspan="8" class="text-muted py-5 text-center">
+                    <i class="fas fa-inbox fa-2x d-block mb-2 opacity-25"></i>
+                    <p class="mb-0">No BOMs created yet</p>
+                    <small>Start by creating your first Bill of Materials</small>
+                </td>
+            </tr>
+        `);
+    }
+
+    // Material Availability Checking Function
+    async function checkMaterialAvailability() {
+        const components = [];
+        let hasComponents = false;
+
+        // Collect component information
+        $('#componentsTableBody tr').each(function() {
+            const $row = $(this);
+            const materialId = parseInt($row.find('.component-material').val());
+            const quantity = parseFloat($row.find('.component-quantity').val());
+
+            if (materialId && quantity > 0) {
+                hasComponents = true;
+                components.push({
+                    materialId: materialId,
+                    materialName: $row.find('.component-material option:selected').text().split(' (')[0],
+                    quantity: quantity,
+                    unit: $row.find('.component-unit').val()
+                });
+            }
+        });
+
+        if (!hasComponents) {
+            Swal.fire('Info', 'Please add components to check availability', 'info');
+            return;
+        }
+
+        // Show loading
+        Swal.fire({
+            title: 'Checking Material Availability...',
+            html: `Validating ${components.length} component(s)`,
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
+        try {
+            // Check availability for each component
+            const availabilityResults = [];
+            
+            for (const component of components) {
+                try {
+                    const response = await fetch(`/Manufacturer/CheckMaterialAvailability?materialId=${component.materialId}&requiredQuantity=${component.quantity}`);
+                    const result = response.ok ? await response.json() : { success: false, data: null };
+                    
+                    availabilityResults.push({
+                        ...component,
+                        availability: result.data || { isAvailable: false, availableQuantity: 0, error: 'Check failed' }
+                    });
+                } catch (error) {
+                    availabilityResults.push({
+                        ...component,
+                        availability: { isAvailable: false, availableQuantity: 0, error: 'Check failed' }
+                    });
+                }
+            }
+
+            Swal.close();
+            showMaterialAvailabilityResults(availabilityResults);
+            
+        } catch (error) {
+            Swal.close();
+            Swal.fire('Error', 'Failed to check material availability: ' + error.message, 'error');
+        }
+    }
+
+    // Display Material Availability Results
+    function showMaterialAvailabilityResults(results) {
+        let allAvailable = true;
+        let lowStockCount = 0;
+        let unavailableCount = 0;
+
+        const resultRows = results.map(item => {
+            const availability = item.availability;
+            const isAvailable = availability.isAvailable;
+            const availableQty = availability.availableQuantity || 0;
+            const isLowStock = availability.isLowStock;
+
+            if (!isAvailable) {
+                allAvailable = false;
+                unavailableCount++;
+            } else if (isLowStock) {
+                lowStockCount++;
+            }
+
+            const statusIcon = isAvailable 
+                ? (isLowStock ? '<i class="fas fa-exclamation-triangle text-warning"></i>' : '<i class="fas fa-check-circle text-success"></i>')
+                : '<i class="fas fa-times-circle text-danger"></i>';
+
+            const statusText = isAvailable 
+                ? (isLowStock ? 'Low Stock' : 'Available')
+                : 'Unavailable';
+
+            const statusClass = isAvailable 
+                ? (isLowStock ? 'text-warning' : 'text-success')
+                : 'text-danger';
+
+            return `
+                <tr>
+                    <td><strong>${item.materialName}</strong></td>
+                    <td>${item.quantity} ${item.unit}</td>
+                    <td>${availableQty} ${item.unit}</td>
+                    <td class="${statusClass}">
+                        ${statusIcon} <strong>${statusText}</strong>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        const summaryIcon = allAvailable 
+            ? (lowStockCount > 0 ? 'warning' : 'success')
+            : 'error';
+
+        const summaryTitle = allAvailable 
+            ? (lowStockCount > 0 ? 'Components Available with Warnings' : 'All Components Available')
+            : 'Material Shortages Detected';
+
+        const summaryText = unavailableCount > 0 
+            ? `${unavailableCount} component(s) unavailable, ${lowStockCount} with low stock`
+            : lowStockCount > 0 
+                ? `${lowStockCount} component(s) have low stock levels`
+                : 'All components have sufficient inventory';
+
+        Swal.fire({
+            icon: summaryIcon,
+            title: summaryTitle,
+            html: `
+                <div class="mb-3 text-center">
+                    <p>${summaryText}</p>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-sm table-bordered table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Material</th>
+                                <th>Required</th>
+                                <th>Available</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${resultRows}
+                        </tbody>
+                    </table>
+                </div>
+            `,
+            width: '600px',
+            confirmButtonText: 'OK'
+        });
+
+        // Add visual indicators to component rows
+        updateComponentAvailabilityIndicators(results);
+    }
+
+    // Add Visual Availability Indicators to Component Rows
+    function updateComponentAvailabilityIndicators(results) {
+        $('#componentsTableBody tr').each(function(index) {
+            const $row = $(this);
+            const materialId = parseInt($row.find('.component-material').val());
+            
+            // Find corresponding result
+            const result = results.find(r => r.materialId === materialId);
+            if (result && result.availability) {
+                const availability = result.availability;
+                
+                // Remove existing indicators
+                $row.find('.availability-indicator').remove();
+                
+                // Add new indicator
+                const indicatorClass = availability.isAvailable
+                    ? (availability.isLowStock ? 'text-warning' : 'text-success')
+                    : 'text-danger';
+                
+                const indicatorIcon = availability.isAvailable
+                    ? (availability.isLowStock ? 'fa-exclamation-triangle' : 'fa-check-circle')
+                    : 'fa-times-circle';
+                
+                const indicator = `<small class="availability-indicator ${indicatorClass} d-block"><i class="fas ${indicatorIcon}"></i> ${availability.isAvailable ? (availability.isLowStock ? 'Low Stock' : 'Available') : 'Unavailable'}</small>`;
+                
+                $row.find('.component-material').parent().append(indicator);
+            }
+        });
+    }
+
+    function showCreateBOMModal() {
+        $('#createBOMForm')[0].reset();
+        $('#bomVersion').val('1.0');
+        $('#componentsTableBody').empty();
+        $('#checkAvailabilityBtn').hide(); // Hide availability checker initially
+        componentRowCounter = 0;
+        productMaterials = [];
+        productMaterialsLoaded = false;
+
+        // Show a prompt to select a product first instead of adding an empty row
+        $('#componentsTableBody').html(`
+            <tr id="noProductRow">
+                <td colspan="5" class="text-muted py-4 text-center">
+                    <i class="fas fa-hand-pointer fa-2x d-block mb-2 opacity-25"></i>
+                    <p class="mb-0">Please select a product first</p>
+                    <small>Components will load automatically based on the selected product</small>
+                </td>
+            </tr>
+        `);
+
+        const modal = new bootstrap.Modal($('#createBOMModal'));
+        modal.show();
+    }
+</script>
+}

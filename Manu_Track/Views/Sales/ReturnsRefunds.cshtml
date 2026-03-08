@@ -1,0 +1,537 @@
+﻿@{
+    ViewData["Title"] = "Returns & Refunds";
+}
+
+<div class="container py-5">
+    <div class="row align-items-center mb-5">
+        <div class="col-md-6">
+            <h4 class="fw-bold text-dark">Returns & Refunds</h4>
+            <p class="text-secondary mb-0">Manage product returns and customer refunds.</p>
+        </div>
+        <div class="col-md-6 text-md-end mt-md-0 mt-3">
+            <button class="btn btn-primary fw-bold rounded-3 px-4 py-2 shadow-sm" id="newReturnBtn">
+                <i class="fas fa-plus me-2"></i> New Return Request
+            </button>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="card rounded-4 mb-4 border-0 shadow-sm">
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted">RETURN TYPE</label>
+                    <select class="form-select custom-input" id="typeFilter">
+                        <option value="">All Types</option>
+                        <option value="return">Return</option>
+                        <option value="refund">Refund</option>
+                        <option value="exchange">Exchange</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted">STATUS</label>
+                    <select class="form-select custom-input" id="statusFilter">
+                        <option value="">All Status</option>
+                        <option value="pending">Pending Approval</option>
+                        <option value="approved">Approved</option>
+                        <option value="completed">Completed</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted">DATE FROM</label>
+                    <input type="date" class="form-control custom-input" id="dateFrom">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted">DATE TO</label>
+                    <input type="date" class="form-control custom-input" id="dateTo">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Returns Table -->
+    <div class="card rounded-4 overflow-hidden border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="mb-0 table align-middle">
+                <thead class="bg-light">
+                    <tr class="text-muted small text-uppercase">
+                        <th class="ps-4">Return ID</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th class="pe-4 text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="border-top-0" id="returnsTableBody">
+                    <!-- Returns will be loaded dynamically -->
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer border-top-0 bg-white py-3 text-center" id="noDataIndicator" style="display: none;">
+            <p class="text-muted mb-0">No returns or refunds found</p>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mt-4">
+        <div class="col-md-4">
+            <div class="card rounded-4 border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <p class="text-muted small mb-1">TOTAL RETURNS</p>
+                    <h3 class="fw-bold mb-0" id="totalReturns">0</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card rounded-4 border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <p class="text-muted small mb-1">TOTAL REFUNDED</p>
+                    <h3 class="fw-bold mb-0">&#8369;<span id="totalRefunded">0.00</span></h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card rounded-4 border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <p class="text-muted small mb-1">PENDING APPROVAL</p>
+                    <h3 class="fw-bold mb-0" id="pendingCount">0</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast container -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1100" id="toastContainer"></div>
+
+<!-- New Return Modal -->
+<div class="modal fade" id="newReturnModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-bottom-0 px-4 pt-4">
+                <h5 class="fw-bold mb-0">New Return Request</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="newReturnForm">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">RECEIPT/ORDER NUMBER</label>
+                        <input type="text" class="form-control custom-input" id="receiptNumber" placeholder="e.g. RCP-001" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">CUSTOMER NAME</label>
+                        <input type="text" class="form-control custom-input" id="customerName" placeholder="Enter customer name" required>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-bold text-muted">RETURN TYPE</label>
+                            <select class="form-select custom-input" id="returnType" required>
+                                <option value="">Select return type</option>
+                                <option value="return">Return</option>
+                                <option value="refund">Refund</option>
+                                <option value="exchange">Exchange</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-bold text-muted">REASON FOR RETURN</label>
+                            <select class="form-select custom-input" id="returnReason" required>
+                                <option value="">Select reason</option>
+                                <option value="defective">Defective Product</option>
+                                <option value="wrong_item">Wrong Item</option>
+                                <option value="not_as_described">Not as Described</option>
+                                <option value="damaged">Damaged Upon Arrival</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">RETURN AMOUNT</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0">&#8369;</span>
+                            <input type="number" class="form-control custom-input border-start-0" id="returnAmount" placeholder="0.00" step="0.01" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">REMARKS</label>
+                        <textarea class="form-control custom-input" id="remarks" rows="3" placeholder="Additional details about the return..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-top-0 px-4 pb-4">
+                <button type="button" class="btn btn-light fw-bold px-4" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary fw-bold px-4" id="submitReturnBtn">Submit Return Request</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Return Details Modal -->
+<div class="modal fade" id="returnDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-bottom-0 px-4 pt-4">
+                <h5 class="fw-bold mb-0">Return Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" id="returnDetailsContent">
+                <!-- Return details will be loaded here -->
+            </div>
+            <div class="modal-footer border-top-0 px-4 pb-4" id="returnDetailsActions">
+                <!-- Actions will be displayed based on status -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .custom-input {
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        padding: 10px 12px;
+    }
+
+    .custom-input:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .status-badge {
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .status-pending {
+        background-color: #fffbeb;
+        color: #f59e0b;
+    }
+
+    .status-approved {
+        background-color: #dbeafe;
+        color: #0284c7;
+    }
+
+    .status-completed {
+        background-color: #ecfdf5;
+        color: #10b981;
+    }
+
+    .status-rejected {
+        background-color: #fef2f2;
+        color: #ef4444;
+    }
+
+    .type-badge {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .type-return {
+        background-color: #e0e7ff;
+        color: #4338ca;
+    }
+
+    .type-refund {
+        background-color: #d1fae5;
+        color: #047857;
+    }
+
+    .type-exchange {
+        background-color: #fef3c7;
+        color: #b45309;
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        let allReturns = [];
+        let filteredReturns = [];
+
+        // Load returns from API
+        async function loadReturns() {
+            try {
+                const type = document.getElementById('typeFilter').value;
+                const status = document.getElementById('statusFilter').value;
+                const dateFrom = document.getElementById('dateFrom').value;
+                const dateTo = document.getElementById('dateTo').value;
+
+                const params = new URLSearchParams({ type, status, dateFrom, dateTo });
+                const res = await fetch(`/Sales/GetReturns?${params}`);
+                const json = await res.json();
+
+                if (json.success) {
+                    allReturns = json.data;
+                    filteredReturns = allReturns;
+                    renderReturnsTable();
+                    updateSummary(json.summary);
+                }
+            } catch (err) {
+                console.error('Error loading returns:', err);
+            }
+        }
+
+        // Render returns table
+        function renderReturnsTable() {
+            const tbody = document.getElementById('returnsTableBody');
+            tbody.innerHTML = '';
+
+            if (filteredReturns.length === 0) {
+                document.getElementById('noDataIndicator').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('noDataIndicator').style.display = 'none';
+
+            filteredReturns.forEach(returnItem => {
+                const row = document.createElement('tr');
+                const typeClass = `type-${returnItem.returnType}`;
+                const statusClass = `status-${returnItem.status}`;
+
+                row.innerHTML = `
+                    <td class="fw-bold ps-4">${returnItem.returnNumber}</td>
+                    <td>${new Date(returnItem.createdAt).toLocaleDateString()}</td>
+                    <td>${returnItem.customerName}</td>
+                    <td><span class="type-badge ${typeClass}">${capitalize(returnItem.returnType)}</span></td>
+                    <td class="fw-bold">&#8369;${returnItem.amount.toFixed(2)}</td>
+                    <td><span class="status-badge ${statusClass}">${capitalize(returnItem.status)}</span></td>
+                    <td class="pe-4 text-end">
+                        <button class="btn btn-sm btn-outline-primary" onclick="viewReturnDetails(${returnItem.saleReturn_Id})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function capitalize(str) {
+            if (!str) return '';
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+
+        // Update summary cards
+        function updateSummary(summary) {
+            if (summary) {
+                document.getElementById('totalReturns').textContent = summary.totalReturns;
+                document.getElementById('totalRefunded').textContent = summary.totalRefunded.toFixed(2);
+                document.getElementById('pendingCount').textContent = summary.pendingCount;
+            }
+        }
+
+        // View return details
+        window.viewReturnDetails = function(returnId) {
+            const returnItem = allReturns.find(r => r.saleReturn_Id === returnId);
+            if (!returnItem) return;
+
+            const reasonLabels = {
+                defective: 'Defective Product',
+                wrong_item: 'Wrong Item',
+                not_as_described: 'Not as Described',
+                damaged: 'Damaged Upon Arrival',
+                other: 'Other'
+            };
+
+            document.getElementById('returnDetailsContent').innerHTML = `
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">RETURN ID</p>
+                        <p class="fw-bold">${returnItem.returnNumber}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">DATE</p>
+                        <p class="fw-bold">${new Date(returnItem.createdAt).toLocaleDateString()}</p>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">CUSTOMER</p>
+                        <p class="fw-bold">${returnItem.customerName}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">RECEIPT NUMBER</p>
+                        <p class="fw-bold">${returnItem.receiptNumber || '-'}</p>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">RETURN TYPE</p>
+                        <p class="fw-bold">${capitalize(returnItem.returnType)}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">REASON</p>
+                        <p class="fw-bold">${reasonLabels[returnItem.reason] || returnItem.reason}</p>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">AMOUNT</p>
+                        <p class="fw-bold">&#8369;${returnItem.amount.toFixed(2)}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-muted small mb-1">STATUS</p>
+                        <p><span class="status-badge status-${returnItem.status}">${capitalize(returnItem.status)}</span></p>
+                    </div>
+                </div>
+                ${returnItem.remarks ? `<div class="mb-3"><p class="text-muted small mb-1">REMARKS</p><p>${returnItem.remarks}</p></div>` : ''}
+            `;
+
+            const actionsContainer = document.getElementById('returnDetailsActions');
+            actionsContainer.innerHTML = '<button type="button" class="btn btn-light fw-bold px-4" data-bs-dismiss="modal">Close</button>';
+
+            if (returnItem.status === 'pending') {
+                actionsContainer.innerHTML += `
+                    <button type="button" class="btn btn-success fw-bold px-4" onclick="approveReturn(${returnItem.saleReturn_Id})">Approve</button>
+                    <button type="button" class="btn btn-danger fw-bold px-4" onclick="rejectReturn(${returnItem.saleReturn_Id})">Reject</button>
+                `;
+            } else if (returnItem.status === 'approved') {
+                actionsContainer.innerHTML += `
+                    <button type="button" class="btn btn-primary fw-bold px-4" onclick="processRefund(${returnItem.saleReturn_Id})">Process Refund</button>
+                `;
+            }
+
+            new bootstrap.Modal(document.getElementById('returnDetailsModal')).show();
+        };
+
+        // New return button
+        document.getElementById('newReturnBtn').addEventListener('click', function() {
+            document.getElementById('newReturnForm').reset();
+            new bootstrap.Modal(document.getElementById('newReturnModal')).show();
+        });
+
+        // Submit return
+        document.getElementById('submitReturnBtn').addEventListener('click', async function() {
+            const form = document.getElementById('newReturnForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const btn = this;
+            btn.disabled = true;
+            btn.textContent = 'Submitting...';
+
+            try {
+                const res = await fetch('/Sales/CreateReturn', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        receiptNumber: document.getElementById('receiptNumber').value,
+                        customerName: document.getElementById('customerName').value,
+                        returnType: document.getElementById('returnType').value,
+                        reason: document.getElementById('returnReason').value,
+                        amount: parseFloat(document.getElementById('returnAmount').value),
+                        remarks: document.getElementById('remarks').value
+                    })
+                });
+
+                const json = await res.json();
+                if (json.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('newReturnModal')).hide();
+                    await loadReturns();
+                    showToast(json.message, 'success');
+                } else {
+                    showToast(json.message || 'Failed to submit return', 'danger');
+                }
+            } catch (err) {
+                showToast('Error submitting return request', 'danger');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Submit Return Request';
+            }
+        });
+
+        // Filter handlers
+        document.getElementById('typeFilter').addEventListener('change', loadReturns);
+        document.getElementById('statusFilter').addEventListener('change', loadReturns);
+        document.getElementById('dateFrom').addEventListener('change', loadReturns);
+        document.getElementById('dateTo').addEventListener('change', loadReturns);
+
+        // Toast notification helper
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const id = 'toast-' + Date.now();
+            const html = `
+                <div id="${id}" class="toast align-items-center text-bg-${type} border-0" role="alert" aria-live="assertive">
+                    <div class="d-flex">
+                        <div class="toast-body fw-semibold">${message}</div>
+                        <button type="button" class="btn-close btn-close-white m-auto me-2" data-bs-dismiss="toast"></button>
+                    </div>
+                </div>`;
+            container.insertAdjacentHTML('beforeend', html);
+            const toastEl = document.getElementById(id);
+            new bootstrap.Toast(toastEl, { delay: 3500 }).show();
+            toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+        }
+
+        window._showToast = showToast;
+
+        // Initial load
+        loadReturns();
+    });
+
+    async function approveReturn(returnId) {
+        if (!confirm('Approve this return request?')) return;
+        try {
+            const res = await fetch(`/Sales/ApproveReturn/${returnId}`, { method: 'PUT' });
+            const json = await res.json();
+            bootstrap.Modal.getInstance(document.getElementById('returnDetailsModal'))?.hide();
+            if (json.success) {
+                window._showToast(json.message, 'success');
+                document.dispatchEvent(new Event('reloadReturns'));
+            } else {
+                window._showToast(json.message, 'danger');
+            }
+        } catch (err) {
+            window._showToast('Error approving return', 'danger');
+        }
+    }
+
+    async function rejectReturn(returnId) {
+        if (!confirm('Reject this return request?')) return;
+        try {
+            const res = await fetch(`/Sales/RejectReturn/${returnId}`, { method: 'PUT' });
+            const json = await res.json();
+            bootstrap.Modal.getInstance(document.getElementById('returnDetailsModal'))?.hide();
+            if (json.success) {
+                window._showToast(json.message, 'success');
+                document.dispatchEvent(new Event('reloadReturns'));
+            } else {
+                window._showToast(json.message, 'danger');
+            }
+        } catch (err) {
+            window._showToast('Error rejecting return', 'danger');
+        }
+    }
+
+    async function processRefund(returnId) {
+        if (!confirm('Mark refund as processed/completed?')) return;
+        try {
+            const res = await fetch(`/Sales/ProcessReturnRefund/${returnId}`, { method: 'PUT' });
+            const json = await res.json();
+            bootstrap.Modal.getInstance(document.getElementById('returnDetailsModal'))?.hide();
+            if (json.success) {
+                window._showToast(json.message, 'success');
+                document.dispatchEvent(new Event('reloadReturns'));
+            } else {
+                window._showToast(json.message, 'danger');
+            }
+        } catch (err) {
+            window._showToast('Error processing refund', 'danger');
+        }
+    }
+
+    document.addEventListener('reloadReturns', function() {
+        document.getElementById('typeFilter').dispatchEvent(new Event('change'));
+    });
+</script>

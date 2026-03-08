@@ -1,0 +1,319 @@
+﻿@{
+    ViewData["Title"] = "Admin Dashboard";
+    var dashboardData = ViewData.Model as Dictionary<string, object>;
+    var totalInventory = (int)(dashboardData?["TotalInventory"] ?? 0);
+    var totalProducts = (int)(dashboardData?["TotalProducts"] ?? 0);
+    var lowStockItems = (int)(dashboardData?["LowStockItems"] ?? 0);
+    var activeOrders = (int)(dashboardData?["ActiveOrders"] ?? 0);
+    var completedOrders = (int)(dashboardData?["CompletedOrders"] ?? 0);
+    var totalRevenue = (decimal)(dashboardData?["TotalRevenue"] ?? 0m);
+    var todayRevenue = (decimal)(dashboardData?["TodayRevenue"] ?? 0m);
+    var pendingRequests = (int)(dashboardData?["PendingRequests"] ?? 0);
+    var systemStatus = (string)(dashboardData?["SystemStatus"] ?? "Optimal");
+    var revenueTrend = dashboardData?.ContainsKey("RevenueTrend") == true ? Convert.ToDouble(dashboardData["RevenueTrend"]) : 0;
+}
+
+<div class="vh-100 d-flex flex-column bg-light overflow-hidden px-4 py-3" style="background-color: #f8fafc !important; font-family: 'Inter', sans-serif;">
+
+    <header class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h5 fw-bold text-dark mb-0">Operational Overview</h1>
+            <p class="small text-muted mb-0">System status as of <span id="currentDate">@DateTime.Now.ToString("MMM dd, yyyy HH:mm")</span></p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-white btn-sm border px-3 shadow-sm" onclick="refreshDashboard()" title="Refresh Data">
+                <i class="bi bi-arrow-clockwise me-1" id="refreshIcon"></i>Refresh
+            </button>
+            <button class="btn btn-white btn-sm border px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#approvalModal" onclick="loadPendingRequests()">
+                <i class="bi bi-bell me-2"></i>Requests
+                <span id="notificationBadge" class="badge rounded-pill bg-danger ms-1">@pendingRequests</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="flex-grow-1 d-flex flex-column mb-2 gap-3" style="min-height: 0;">
+
+        <div class="row g-3 flex-shrink-0">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body d-flex align-items-center p-3">
+                        <div class="rounded-3 me-3 p-2" style="background-color: @(systemStatus == "Optimal" ? "#0ea5e915" : systemStatus == "Warning" ? "#f59e0b15" : "#ef444415"); color: @(systemStatus == "Optimal" ? "#0ea5e9" : systemStatus == "Warning" ? "#f59e0b" : "#ef4444")">
+                            <i class="bi bi-@(systemStatus == "Optimal" ? "check-circle" : systemStatus == "Warning" ? "exclamation-triangle" : "x-circle") h5 mb-0"></i>
+                        </div>
+                        <div>
+                            <p class="small text-muted text-uppercase fw-bold mb-0" style="font-size: 0.65rem; letter-spacing: 0.05em;">System Status</p>
+                            <h4 class="fw-bold mb-0" id="systemStatusValue">@systemStatus</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body d-flex align-items-center p-3">
+                        <div class="rounded-3 me-3 p-2" style="background-color: #6366f115; color: #6366f1">
+                            <i class="bi bi-box h5 mb-0"></i>
+                        </div>
+                        <div>
+                            <p class="small text-muted text-uppercase fw-bold mb-0" style="font-size: 0.65rem; letter-spacing: 0.05em;">Inventory Units</p>
+                            <h4 class="fw-bold mb-0" id="totalInventoryValue">@string.Format("{0:N0}", totalInventory)</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body d-flex align-items-center p-3">
+                        <div class="rounded-3 me-3 p-2" style="background-color: #10b98115; color: #10b981">
+                            <i class="bi bi-credit-card h5 mb-0"></i>
+                        </div>
+                        <div>
+                            <p class="small text-muted text-uppercase fw-bold mb-0" style="font-size: 0.65rem; letter-spacing: 0.05em;">Monthly Revenue</p>
+                            <div class="d-flex align-items-center gap-2">
+                                <h4 class="fw-bold mb-0" id="totalRevenueValue">₱@string.Format("{0:N0}", totalRevenue)</h4>
+                                @if (revenueTrend != 0)
+                                {
+                                    <span class="badge @(revenueTrend >= 0 ? "bg-success" : "bg-danger") small" id="revenueTrendBadge">
+                                        <i class="bi bi-@(revenueTrend >= 0 ? "caret-up-fill" : "caret-down-fill")"></i> @Math.Abs(revenueTrend)%
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 flex-grow-1" style="min-height: 0;">
+            <div class="col-lg-8 h-100">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-header d-flex justify-content-between align-items-center border-0 bg-white px-3 pt-3">
+                        <h6 class="fw-bold mb-0">Key Metrics</h6>
+                        <select class="form-select form-select-sm bg-light w-auto border-0" id="dateRangeFilter" onchange="refreshDashboard()">
+                            <option value="7">Last 7 Days</option>
+                            <option value="30">Last 30 Days</option>
+                            <option value="90">Last 90 Days</option>
+                        </select>
+                    </div>
+                    <div class="card-body position-relative p-3">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="small text-muted">Active Production Orders</span>
+                                    <span class="fw-bold" id="activeOrdersValue">@activeOrders</span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    @{
+                                        var activePercent = (activeOrders + completedOrders) > 0 ? (activeOrders * 100 / (activeOrders + completedOrders)) : 0;
+                                    }
+                                    <div class="progress-bar bg-warning" id="activeOrdersProgress" style="width: @activePercent%"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="small text-muted">Completed Orders</span>
+                                    <span class="fw-bold" id="completedOrdersValue">@completedOrders</span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    @{
+                                        var completedPercent = (activeOrders + completedOrders) > 0 ? (completedOrders * 100 / (activeOrders + completedOrders)) : 0;
+                                    }
+                                    <div class="progress-bar bg-success" id="completedOrdersProgress" style="width: @completedPercent%"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="small text-muted">Total Products</span>
+                                    <span class="fw-bold" id="totalProductsValue">@totalProducts</span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-info" style="width: @(totalProducts > 0 ? "100" : "0")%"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="small text-muted">Low Stock Items</span>
+                                    <span class="fw-bold text-danger" id="lowStockValue">@lowStockItems</span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    @{
+                                        var lowStockPercent = totalProducts > 0 ? (lowStockItems * 100 / totalProducts) : 0;
+                                    }
+                                    <div class="progress-bar bg-danger" id="lowStockProgress" style="width: @lowStockPercent%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 h-100">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-header border-0 bg-white px-3 pt-3">
+                        <h6 class="fw-bold mb-0">Quick Stats</h6>
+                    </div>
+                    <div class="card-body d-flex flex-column gap-3">
+                        <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded">
+                            <div>
+                                <div class="small text-muted">Today's Revenue</div>
+                                <div class="fw-bold" id="todayRevenueValue">₱@string.Format("{0:N0}", todayRevenue)</div>
+                            </div>
+                            <i class="bi bi-cash-coin text-success fs-4"></i>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded">
+                            <div>
+                                <div class="small text-muted">Total Inventory Value</div>
+                                <div class="fw-bold"><span id="inventoryUnitsValue">@string.Format("{0:N0}", totalInventory)</span> units</div>
+                            </div>
+                            <i class="bi bi-box fs-4" style="color: #6366f1;"></i>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded">
+                            <div>
+                                <div class="small text-muted">System Status</div>
+                                <div class="fw-bold @(systemStatus == "Optimal" ? "text-success" : systemStatus == "Warning" ? "text-warning" : "text-danger")" id="quickSystemStatus">@systemStatus</div>
+                            </div>
+                            <i class="bi bi-@(systemStatus == "Optimal" ? "check-circle-fill text-success" : systemStatus == "Warning" ? "exclamation-triangle-fill text-warning" : "x-circle-fill text-danger") fs-4" id="systemStatusIcon"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="approvalModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-0 p-4 pb-0">
+                <h6 class="fw-bold mb-0">Pending Requests</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="approvalList" class="d-flex flex-column gap-3">
+                    <div class="text-center py-3">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="emptyState" class="d-none py-4 text-center">
+                    <i class="bi bi-check2-circle text-success h1"></i>
+                    <p class="text-muted small mt-2">All caught up! No pending requests.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    body {
+        overflow: hidden;
+        color: #1e293b;
+    }
+
+    .btn-white {
+        background-color: #fff;
+        color: #64748b;
+    }
+
+    .btn-white:hover {
+        background-color: #f1f5f9;
+    }
+
+    .spinning {
+        animation: spin 1s linear infinite;
+    }
+
+    @@keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    .fade-out {
+        opacity: 0;
+        transform: scale(0.95);
+        transition: all 0.2s ease;
+    }
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+<script>
+    // Auto-refresh every 5 minutes
+    setInterval(refreshDashboard, 300000);
+
+    function refreshDashboard() {
+        const days = document.getElementById('dateRangeFilter').value;
+        const refreshIcon = document.getElementById('refreshIcon');
+        refreshIcon.classList.add('spinning');
+
+        fetch(`/Admin/GetDashboardData?days=${days}`)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    const data = result.data;
+                    document.getElementById('totalInventoryValue').textContent = data.totalInventory.toLocaleString();
+                    document.getElementById('inventoryUnitsValue').textContent = data.totalInventory.toLocaleString();
+                    document.getElementById('totalRevenueValue').textContent = '₱' + data.totalRevenue.toLocaleString();
+                    document.getElementById('todayRevenueValue').textContent = '₱' + data.todayRevenue.toLocaleString();
+                    document.getElementById('activeOrdersValue').textContent = data.activeOrders;
+                    document.getElementById('completedOrdersValue').textContent = data.completedOrders;
+                    document.getElementById('totalProductsValue').textContent = data.totalProducts;
+                    document.getElementById('lowStockValue').textContent = data.lowStockItems;
+                    document.getElementById('notificationBadge').textContent = data.pendingRequests;
+
+                    const totalOrders = data.activeOrders + data.completedOrders;
+                    if (totalOrders > 0) {
+                        document.getElementById('activeOrdersProgress').style.width = (data.activeOrders * 100 / totalOrders) + '%';
+                        document.getElementById('completedOrdersProgress').style.width = (data.completedOrders * 100 / totalOrders) + '%';
+                    }
+                    if (data.totalProducts > 0) {
+                        document.getElementById('lowStockProgress').style.width = (data.lowStockItems * 100 / data.totalProducts) + '%';
+                    }
+
+                    document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', {
+                        month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                    });
+                }
+            })
+            .finally(() => {
+                refreshIcon.classList.remove('spinning');
+            });
+    }
+
+    function loadPendingRequests() {
+        const approvalList = document.getElementById('approvalList');
+        const emptyState = document.getElementById('emptyState');
+
+        approvalList.innerHTML = '<div class="text-center py-3"><div class="spinner-border text-primary" role="status"></div></div>';
+        emptyState.classList.add('d-none');
+
+        fetch('/Admin/GetPendingRequests')
+            .then(response => response.json())
+            .then(result => {
+                if (result.success && result.data.length > 0) {
+                    approvalList.innerHTML = result.data.map((req, index) => `
+                        <div class="d-flex align-items-center justify-content-between bg-light rounded-3 p-3">
+                            <div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge ${req.type === 'Issue' ? 'bg-warning text-dark' : 'bg-danger'}">${req.type === 'Issue' ? 'Issue' : 'Low Stock'}</span>
+                                    <div class="fw-bold small">${req.title}</div>
+                                </div>
+                                <div class="small text-muted">${req.description}</div>
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted">${new Date(req.createdAt).toLocaleDateString()}</small>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    approvalList.innerHTML = '';
+                    emptyState.classList.remove('d-none');
+                }
+            });
+    }
+
+    // Initial load on page ready
+    document.addEventListener('DOMContentLoaded', function() {
+        refreshDashboard();
+    });
+</script>

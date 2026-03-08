@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Manufacturer Functions 1-3</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { padding: 20px; background: #f8f9fa; }
+        .test-section { background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .result-box { background: #f8f9fa; padding: 15px; border-radius: 4px; margin-top: 10px; max-height: 400px; overflow-y: auto; }
+        pre { margin: 0; white-space: pre-wrap; word-wrap: break-word; }
+        .badge-success { background: #28a745; }
+        .badge-danger { background: #dc3545; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="mb-4">?? Manufacturer Functions Test Page</h1>
+        <p class="lead">Test the three newly implemented priority functions</p>
+
+        <!-- Function 1: Get Production Order Details -->
+        <div class="test-section">
+            <h3>?? Function 1: Get Production Order Details</h3>
+            <p class="text-muted">Retrieve comprehensive information about a specific production order</p>
+            
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Order ID</label>
+                    <input type="number" id="orderId" class="form-control" placeholder="Enter order ID (e.g., 1)" value="1">
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <button onclick="testGetOrderDetails()" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> Get Order Details
+                    </button>
+                </div>
+            </div>
+            
+            <div id="result1" class="result-box" style="display:none;">
+                <strong>Result:</strong>
+                <pre id="result1-content"></pre>
+            </div>
+        </div>
+
+        <!-- Function 2A: Get BOM by Product -->
+        <div class="test-section">
+            <h3>?? Function 2A: Get Bill of Materials by Product</h3>
+            <p class="text-muted">View all raw materials required for a product</p>
+            
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Product ID</label>
+                    <input type="number" id="productId" class="form-control" placeholder="Enter product ID (e.g., 1)" value="1">
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <button onclick="testGetBOM()" class="btn btn-success w-100">
+                        <i class="fas fa-list"></i> Get BOM
+                    </button>
+                </div>
+            </div>
+            
+            <div id="result2" class="result-box" style="display:none;">
+                <strong>Result:</strong>
+                <pre id="result2-content"></pre>
+            </div>
+        </div>
+
+        <!-- Function 2B: Create BOM -->
+        <div class="test-section">
+            <h3>? Function 2B: Create Bill of Materials</h3>
+            <p class="text-muted">Add a new material requirement to a product's BOM</p>
+            
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Product ID</label>
+                    <input type="number" id="bomProductId" class="form-control" placeholder="Product ID" value="1">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Raw Material ID</label>
+                    <input type="number" id="bomMaterialId" class="form-control" placeholder="Material ID" value="2">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Quantity</label>
+                    <input type="number" id="bomQuantity" class="form-control" placeholder="Qty" value="5" step="0.01">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Unit</label>
+                    <input type="text" id="bomUnit" class="form-control" placeholder="Unit" value="kg">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button onclick="testCreateBOM()" class="btn btn-info w-100">
+                        <i class="fas fa-plus"></i> Create
+                    </button>
+                </div>
+            </div>
+            <div class="mt-2">
+                <label class="form-label">Notes (Optional)</label>
+                <input type="text" id="bomNotes" class="form-control" placeholder="Enter any notes">
+            </div>
+            
+            <div id="result3" class="result-box" style="display:none;">
+                <strong>Result:</strong>
+                <pre id="result3-content"></pre>
+            </div>
+        </div>
+
+        <!-- Function 3: Check Material Availability -->
+        <div class="test-section">
+            <h3>?? Function 3: Check Material Availability</h3>
+            <p class="text-muted">Verify if sufficient materials exist to produce requested quantity</p>
+            
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <label class="form-label">Product ID</label>
+                    <input type="number" id="checkProductId" class="form-control" placeholder="Enter product ID" value="1">
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Quantity to Produce</label>
+                    <input type="number" id="checkQuantity" class="form-control" placeholder="Enter quantity" value="10">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button onclick="testCheckAvailability()" class="btn btn-warning w-100">
+                        <i class="fas fa-check-circle"></i> Check
+                    </button>
+                </div>
+            </div>
+            
+            <div id="result4" class="result-box" style="display:none;">
+                <strong>Result:</strong>
+                <pre id="result4-content"></pre>
+            </div>
+        </div>
+
+        <div class="alert alert-info">
+            <strong>Note:</strong> Make sure you're logged in as a Manufacturer role user. 
+            These functions require proper authorization.
+        </div>
+    </div>
+
+    <script src="https://kit.fontawesome.com/a076d05399.js"></script>
+    <script>
+        // Function 1: Get Production Order Details
+        async function testGetOrderDetails() {
+            const orderId = document.getElementById('orderId').value;
+            const resultDiv = document.getElementById('result1');
+            const resultContent = document.getElementById('result1-content');
+            
+            try {
+                const response = await fetch(`/Manufacturer/GetProductionOrderDetails?orderId=${orderId}`);
+                const result = await response.json();
+                
+                resultDiv.style.display = 'block';
+                resultContent.textContent = JSON.stringify(result, null, 2);
+                
+                if (result.success) {
+                    resultContent.style.color = '#28a745';
+                } else {
+                    resultContent.style.color = '#dc3545';
+                }
+            } catch (error) {
+                resultDiv.style.display = 'block';
+                resultContent.textContent = `Error: ${error.message}`;
+                resultContent.style.color = '#dc3545';
+            }
+        }
+
+        // Function 2A: Get BOM by Product
+        async function testGetBOM() {
+            const productId = document.getElementById('productId').value;
+            const resultDiv = document.getElementById('result2');
+            const resultContent = document.getElementById('result2-content');
+            
+            try {
+                const response = await fetch(`/Manufacturer/GetBOMByProduct?productItemId=${productId}`);
+                const result = await response.json();
+                
+                resultDiv.style.display = 'block';
+                resultContent.textContent = JSON.stringify(result, null, 2);
+                
+                if (result.success) {
+                    resultContent.style.color = '#28a745';
+                } else {
+                    resultContent.style.color = '#dc3545';
+                }
+            } catch (error) {
+                resultDiv.style.display = 'block';
+                resultContent.textContent = `Error: ${error.message}`;
+                resultContent.style.color = '#dc3545';
+            }
+        }
+
+        // Function 2B: Create BOM
+        async function testCreateBOM() {
+            const productId = parseInt(document.getElementById('bomProductId').value);
+            const materialId = parseInt(document.getElementById('bomMaterialId').value);
+            const quantity = parseFloat(document.getElementById('bomQuantity').value);
+            const unit = document.getElementById('bomUnit').value;
+            const notes = document.getElementById('bomNotes').value;
+            
+            const resultDiv = document.getElementById('result3');
+            const resultContent = document.getElementById('result3-content');
+            
+            const data = {
+                ProductItem_Id: productId,
+                RawMaterial_Id: materialId,
+                QuantityRequired: quantity,
+                Unit: unit,
+                Notes: notes
+            };
+            
+            try {
+                const response = await fetch('/Manufacturer/CreateBOM', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                resultDiv.style.display = 'block';
+                resultContent.textContent = JSON.stringify(result, null, 2);
+                
+                if (result.success) {
+                    resultContent.style.color = '#28a745';
+                } else {
+                    resultContent.style.color = '#dc3545';
+                }
+            } catch (error) {
+                resultDiv.style.display = 'block';
+                resultContent.textContent = `Error: ${error.message}`;
+                resultContent.style.color = '#dc3545';
+            }
+        }
+
+        // Function 3: Check Material Availability
+        async function testCheckAvailability() {
+            const productId = document.getElementById('checkProductId').value;
+            const quantity = document.getElementById('checkQuantity').value;
+            
+            const resultDiv = document.getElementById('result4');
+            const resultContent = document.getElementById('result4-content');
+            
+            try {
+                const response = await fetch(
+                    `/Manufacturer/CheckMaterialAvailability?productItemId=${productId}&quantity=${quantity}`
+                );
+                const result = await response.json();
+                
+                resultDiv.style.display = 'block';
+                
+                // Format the response nicely
+                let formatted = `Success: ${result.success}\n`;
+                if (result.canProduce !== undefined) {
+                    formatted += `Can Produce: ${result.canProduce ? '? YES' : '? NO'}\n\n`;
+                }
+                formatted += JSON.stringify(result, null, 2);
+                
+                resultContent.textContent = formatted;
+                
+                if (result.success && result.canProduce) {
+                    resultContent.style.color = '#28a745';
+                } else if (result.success && !result.canProduce) {
+                    resultContent.style.color = '#ff8c00';
+                } else {
+                    resultContent.style.color = '#dc3545';
+                }
+            } catch (error) {
+                resultDiv.style.display = 'block';
+                resultContent.textContent = `Error: ${error.message}`;
+                resultContent.style.color = '#dc3545';
+            }
+        }
+
+        // Auto-expand result boxes when they have content
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Manufacturer Functions Test Page Loaded');
+            console.log('Make sure you are logged in as a Manufacturer user');
+        });
+    </script>
+</body>
+</html>

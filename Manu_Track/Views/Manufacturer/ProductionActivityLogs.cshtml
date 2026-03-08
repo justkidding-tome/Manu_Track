@@ -1,0 +1,455 @@
+﻿@{
+    ViewData["Title"] = "Activity Logs";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    :root {
+        --audit-border: #edf2f7;
+        --audit-bg-soft: #f8fafc;
+        /* Professional Palette */
+        --log-prod: #0ea5e9;
+        --log-quality: #10b981;
+        --log-inventory: #f59e0b;
+        --log-system: #64748b;
+        --log-danger: #ef4444;
+    }
+
+    .card {
+        border: 1px solid var(--audit-border);
+        border-radius: 0.75rem;
+    }
+
+    .shadow-sm {
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06) !important;
+    }
+
+    /* Unified Timeline */
+    .timeline-container {
+        position: relative;
+        padding: 0.5rem 0;
+    }
+
+    .timeline-item {
+        position: relative;
+        padding-left: 2.5rem;
+        padding-bottom: 1.5rem;
+        border-left: 2px solid var(--audit-border);
+    }
+
+        .timeline-item:last-child {
+            border-left-color: transparent;
+            padding-bottom: 0;
+        }
+
+    .timeline-marker {
+        position: absolute;
+        left: -0.65rem;
+        top: 0;
+        width: 1.25rem;
+        height: 1.25rem;
+        border-radius: 50%;
+        background: #fff;
+        border: 2px solid #dee2e6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.65rem;
+        z-index: 1;
+    }
+
+    /* Status Markers */
+    .marker-production {
+        border-color: var(--log-prod);
+        color: var(--log-prod);
+    }
+
+    .marker-quality {
+        border-color: var(--log-quality);
+        color: var(--log-quality);
+    }
+
+    .marker-inventory {
+        border-color: var(--log-inventory);
+        color: var(--log-inventory);
+    }
+
+    .marker-system {
+        border-color: var(--log-system);
+        color: var(--log-system);
+    }
+
+    /* Professional Soft Badges */
+    .log-badge {
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 0.25rem 0.6rem;
+        border-radius: 6px;
+        letter-spacing: 0.025em;
+    }
+
+    .badge-prod {
+        background: #e0f2fe;
+        color: #0369a1;
+    }
+
+    .badge-quality {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .badge-inventory {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    .scroll-area {
+        max-height: 540px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+
+    .table thead th {
+        background-color: var(--audit-bg-soft);
+        text-transform: uppercase;
+        font-size: 0.7rem;
+        letter-spacing: 0.05em;
+        color: #64748b;
+        border-top: none;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Production Activity Log</h1>
+            <p class="text-muted mb-0">Centralized audit trail for all manufacturing and system events.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-white btn-sm border shadow-sm"><i class="fas fa-filter me-1"></i> Advanced</button>
+            <button id="exportCsv" class="btn btn-dark btn-sm shadow-sm"><i class="fas fa-download me-1"></i> Export CSV</button>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+            <div class="card border-0 p-3 shadow-sm">
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-secondary">Date Range</label>
+                        <input id="dateRange" type="date" class="form-control form-control-sm border-light-subtle" value="@DateTime.Now.ToString("yyyy-MM-dd")">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-secondary">Category</label>
+                        <select id="category" class="form-select form-select-sm border-light-subtle">
+                            <option>All Activities</option>
+                            <option>Production</option>
+                            <option>Quality</option>
+                            <option>Inventory</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-secondary">Reference Search</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text border-light-subtle text-muted bg-transparent"><i class="fas fa-search"></i></span>
+                            <input id="searchTerm" type="text" class="form-control border-light-subtle" placeholder="Order or Batch #">
+                        </div>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button id="applyFilters" class="btn btn-primary btn-sm w-100 fw-bold">Apply Filters</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 bg-white p-3 shadow-sm">
+                <div class="row text-center">
+                    <div class="col">
+                        <div id="totalLogs" class="h4 fw-bold mb-0">0</div>
+                        <small class="text-muted text-uppercase" style="font-size: 0.65rem;">Logs (24h)</small>
+                    </div>
+                    <div class="vr p-0" style="height: 40px; margin-top: 5px;"></div>
+                    <div class="col">
+                        <div id="criticalLogs" class="h4 fw-bold text-danger mb-0">0</div>
+                        <small class="text-muted text-uppercase" style="font-size: 0.65rem;">Critical</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-xl-7 mb-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header border-bottom-0 bg-white py-3">
+                    <h6 class="fw-bold mb-0"><i class="fas fa-list text-primary me-2"></i>Recent Entries</h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-hover mb-0 table align-middle">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Timestamp</th>
+                                <th>Category</th>
+                                <th>Event Details</th>
+                                <th class="pe-4 text-end">Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsTableBody" class="border-top-0">
+                            <tr>
+                                <td colspan="4" class="text-center py-4">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-5 mb-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header border-bottom-0 bg-white py-3">
+                    <h6 class="fw-bold mb-0"><i class="fas fa-stream text-primary me-2"></i>Real-time Feed</h6>
+                </div>
+                <div class="card-body scroll-area pt-0">
+                    <div id="timelineContainer" class="timeline-container">
+                        <div class="text-center py-4">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="logModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h6 class="modal-title fw-bold">Event Log Details</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div id="modalBody" class="modal-body">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top-0 pt-0">
+                <button type="button" class="btn btn-light btn-sm border px-4" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+    loadRecentLogs();
+    loadRealtimeFeed();
+    loadStatistics();
+    
+    // Auto-refresh every 30 seconds
+    setInterval(function() {
+        loadRealtimeFeed();
+        loadStatistics();
+    }, 30000);
+    
+    $('#applyFilters').click(function() {
+        applyFilters();
+    });
+    
+    $('#exportCsv').click(function() {
+        exportLogs();
+    });
+});
+
+function loadRecentLogs() {
+    $.get('/Manufacturer/GetRecentLogs?count=20', function(response) {
+        if (response.success) {
+            renderLogsTable(response.data);
+        }
+    }).fail(function() {
+        $('#logsTableBody').html('<tr><td colspan="4" class="text-center text-danger py-4">Error loading logs</td></tr>');
+    });
+}
+
+function loadRealtimeFeed() {
+    $.get('/Manufacturer/GetRecentLogs?count=5', function(response) {
+        if (response.success) {
+            renderTimeline(response.data);
+        }
+    });
+}
+
+function loadStatistics() {
+    $.get('/Manufacturer/GetLogStatistics', function(response) {
+        if (response.success) {
+            $('#totalLogs').text(response.data.totalLogs24h);
+            $('#criticalLogs').text(response.data.criticalLogs24h.toString().padStart(2, '0'));
+        }
+    });
+}
+
+function applyFilters() {
+    const filters = {
+        startDate: $('#dateRange').val(),
+        category: $('#category').val(),
+        searchTerm: $('#searchTerm').val()
+    };
+    
+    $.get('/Manufacturer/GetActivityLogs', filters, function(response) {
+        if (response.success) {
+            renderLogsTable(response.data);
+        }
+    });
+}
+
+function renderLogsTable(logs) {
+    const tbody = $('#logsTableBody');
+    tbody.empty();
+    
+    if (logs.length === 0) {
+        tbody.html('<tr><td colspan="4" class="text-center py-4 text-muted">No logs found</td></tr>');
+        return;
+    }
+    
+    logs.forEach(log => {
+        const date = new Date(log.timestamp);
+        const badgeClass = getCategoryBadgeClass(log.category);
+        
+        const row = `
+            <tr>
+                <td class="ps-4">
+                    <div class="fw-bold">${date.toLocaleTimeString('en-US', {hour: '2-digit', minute: '2-digit'})}</div>
+                    <div class="text-muted extra-small">${date.toLocaleDateString('en-US', {month: 'short', day: '2-digit', year: 'numeric'})}</div>
+                </td>
+                <td><span class="log-badge ${badgeClass}">${log.category.toUpperCase()}</span></td>
+                <td>
+                    <div class="fw-bold">${log.referenceId || log.eventType}</div>
+                    <div class="text-muted small">${log.eventDetails}</div>
+                </td>
+                <td class="pe-4 text-end">
+                    <button class="btn btn-sm btn-light border" onclick="showLogDetails(${log.id})">
+                        <i class="fas fa-eye text-muted"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.append(row);
+    });
+}
+
+function renderTimeline(logs) {
+    const container = $('#timelineContainer');
+    container.empty();
+    
+    if (logs.length === 0) {
+        container.html('<p class="text-center text-muted py-4">No recent activity</p>');
+        return;
+    }
+    
+    logs.forEach((log, index) => {
+        const markerClass = getCategoryMarkerClass(log.category);
+        const icon = getCategoryIcon(log.category);
+        const isLast = index === logs.length - 1;
+        
+        const item = `
+            <div class="timeline-item ${isLast ? '' : ''}">
+                <div class="timeline-marker ${markerClass}"><i class="${icon}"></i></div>
+                <div class="d-flex justify-content-between">
+                    <h6 class="fw-bold mb-1">${log.eventType}</h6>
+                    <span class="text-muted small">${log.timeAgo}</span>
+                </div>
+                <p class="text-muted small mb-0">${log.eventDetails}</p>
+            </div>
+        `;
+        container.append(item);
+    });
+}
+
+function showLogDetails(logId) {
+    $('#modalBody').html('<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></div>');
+    $('#logModal').modal('show');
+    
+    $.get('/Manufacturer/GetLogDetails?logId=' + logId, function(response) {
+        if (response.success) {
+            const log = response.data;
+            const date = new Date(log.timestamp);
+            
+            const content = `
+                <div class="d-flex align-items-center mb-4">
+                    <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3 text-white" style="width: 48px; height: 48px;">
+                        <i class="fas fa-info-circle fa-lg"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small text-uppercase fw-bold">Transaction ID</div>
+                        <div class="fw-bold">${log.transactionId}</div>
+                    </div>
+                </div>
+
+                <table class="table-sm table-borderless small table">
+                    <tr><td class="text-muted w-25">Timestamp:</td><td class="fw-bold">${date.toLocaleString()}</td></tr>
+                    <tr><td class="text-muted">Category:</td><td class="fw-bold">${log.category}</td></tr>
+                    <tr><td class="text-muted">Operator:</td><td class="fw-bold">${log.userName}</td></tr>
+                    ${log.referenceId ? `<tr><td class="text-muted">Reference:</td><td><span class="badge bg-light text-dark border">${log.referenceId}</span></td></tr>` : ''}
+                    <tr><td class="text-muted">Severity:</td><td><span class="badge ${log.severity === 'Critical' ? 'bg-danger' : log.severity === 'Warning' ? 'bg-warning' : 'bg-info'}">${log.severity}</span></td></tr>
+                </table>
+
+                <div class="bg-light mt-3 rounded p-3 shadow-sm">
+                    <h6 class="fw-bold small mb-2">Description</h6>
+                    <p class="small text-secondary mb-0">${log.eventDetails}</p>
+                </div>
+            `;
+            
+            $('#modalBody').html(content);
+        }
+    }).fail(function() {
+        $('#modalBody').html('<div class="alert alert-danger">Error loading log details</div>');
+    });
+}
+
+function exportLogs() {
+    const startDate = $('#dateRange').val();
+    const category = $('#category').val();
+    
+    let url = '/Manufacturer/ExportLogsToCSV?';
+    if (startDate) url += `startDate=${startDate}&`;
+    if (category && category !== 'All Activities') url += `category=${category}`;
+    
+    window.location.href = url;
+}
+
+function getCategoryBadgeClass(category) {
+    switch(category.toLowerCase()) {
+        case 'production': return 'badge-prod';
+        case 'quality': return 'badge-quality';
+        case 'inventory': return 'badge-inventory';
+        default: return 'badge-secondary';
+    }
+}
+
+function getCategoryMarkerClass(category) {
+    switch(category.toLowerCase()) {
+        case 'production': return 'marker-production';
+        case 'quality': return 'marker-quality';
+        case 'inventory': return 'marker-inventory';
+        default: return 'marker-system';
+    }
+}
+
+function getCategoryIcon(category) {
+    switch(category.toLowerCase()) {
+        case 'production': return 'fas fa-play';
+        case 'quality': return 'fas fa-check-circle';
+        case 'inventory': return 'fas fa-exclamation-triangle';
+        default: return 'fas fa-cog';
+    }
+}
+</script>

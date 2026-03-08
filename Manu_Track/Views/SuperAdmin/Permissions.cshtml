@@ -1,0 +1,303 @@
+﻿@{
+    ViewData["Title"] = "Permissions";
+}
+
+<style>
+    /* Custom Styling to match the image precisely */
+    .btn-edit-custom {
+        background-color: #ffc107 !important;
+        color: #212529 !important;
+        border: none;
+        border-radius: 6px;
+        padding: 6px 10px;
+        transition: opacity 0.2s;
+    }
+
+    .btn-archive-custom {
+        background-color: #dc3545 !important;
+        color: #ffffff !important;
+        border: none;
+        border-radius: 6px;
+        padding: 6px 10px;
+        transition: opacity 0.2s;
+    }
+
+        .btn-edit-custom:hover, .btn-archive-custom:hover {
+            opacity: 0.85;
+        }
+
+    /* Table alignment fixes */
+    #permissionsTable th {
+        font-weight: 600;
+        text-transform: none;
+    }
+
+    .action-gap {
+        gap: 8px;
+    }
+</style>
+
+<div class="container-fluid px-4 py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">Permissions</h1>
+            <p class="text-muted mb-0">Manage system permissions and access control</p>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center bg-white py-3">
+            <h5 class="mb-0">Manage Permissions</h5>
+            <button class="btn btn-primary btn-sm" id="addPermissionBtn" data-bs-toggle="modal" data-bs-target="#permissionModal">
+                <i class="bi bi-plus-lg me-1"></i>Add Permission
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table-hover table align-middle" id="permissionsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Permission Name</th>
+                            <th>Module</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                            <th>Created Date</th>
+                            <th style="width: 120px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <div id="paginationInfo" class="text-muted small">
+                    Showing 0 to 0 of 0 entries
+                </div>
+                <nav aria-label="Page navigation">
+                    <ul class="pagination pagination-sm mb-0" id="paginationControls">
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="permissionModal" tabindex="-1" aria-labelledby="permissionModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title" id="permissionModalLabel">Add Permission</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="permissionForm">
+                    <input type="hidden" id="permissionId">
+                    <div class="mb-3">
+                        <label for="permissionName" class="form-label">Permission Name</label>
+                        <input type="text" class="form-control" id="permissionName" required placeholder="e.g., View Dashboard">
+                    </div>
+                    <div class="mb-3">
+                        <label for="module" class="form-label">Module</label>
+                        <select class="form-select" id="module" required>
+                            <option value="">Select Module</option>
+                            <option value="Dashboard">Dashboard</option>
+                            <option value="Users">Users</option>
+                            <option value="Products">Products</option>
+                            <option value="Orders">Orders</option>
+                            <option value="Inventory">Inventory</option>
+                            <option value="Reports">Reports</option>
+                            <option value="Settings">Settings</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="permissionDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="permissionDescription" rows="3"></textarea>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="permissionIsActive" checked>
+                        <label class="form-check-label" for="permissionIsActive">Active</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="savePermissionBtn">Save Permission</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const API_BASE_URL = '/SuperAdmin';
+        let allPermissions = [];
+        let currentPage = 1;
+        const pageSize = 10;
+
+        $(document).ready(function () {
+            loadPermissions();
+        });
+
+        function loadPermissions() {
+            $.ajax({
+                url: `${API_BASE_URL}/GetPermissions`,
+                type: 'GET',
+                success: function (data) {
+                    allPermissions = data || [];
+                    renderTable();
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error loading permissions:', error);
+                    $('#permissionsTable tbody').html('<tr><td colspan="6" class="text-danger text-center">Error loading permissions</td></tr>');
+                }
+            });
+        }
+
+        function renderTable() {
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = startIndex + pageSize;
+            const pagedData = allPermissions.slice(startIndex, endIndex);
+
+            let html = '';
+            if (pagedData.length > 0) {
+                pagedData.forEach(permission => {
+                    const statusDot = permission.isActive
+                        ? '<span class="d-inline-block bg-success rounded-circle me-2" style="width: 8px; height: 8px;"></span><small>Active</small>'
+                        : '<span class="d-inline-block bg-secondary rounded-circle me-2" style="width: 8px; height: 8px;"></span><small>Inactive</small>';
+
+                    const moduleTag = `<span class="badge text-dark fw-normal border px-2 py-1">${permission.module}</span>`;
+
+                    html += `
+                        <tr>
+                            <td><span class="fw-semibold">${permission.permissionName}</span></td>
+                            <td>${moduleTag}</td>
+                            <td class="text-muted small">${permission.description || '-'}</td>
+                            <td><div class="d-flex align-items-center">${statusDot}</div></td>
+                            <td class="text-muted small">${permission.createdDate}</td>
+                            <td>
+                                <div class="d-flex action-gap">
+                                    <button class="btn btn-edit-custom shadow-sm" title="Edit" onclick="editPermission(${permission.permission_Id})">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="btn btn-archive-custom shadow-sm" title="Archive" onclick="archivePermission(${permission.permission_Id})">
+                                        <i class="bi bi-archive"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>`;
+                });
+            } else {
+                html = '<tr><td colspan="6" class="text-muted py-4 text-center">No permissions found</td></tr>';
+            }
+
+            $('#permissionsTable tbody').html(html);
+            renderPagination();
+        }
+
+        function renderPagination() {
+            const totalPages = Math.ceil(allPermissions.length / pageSize);
+            let paginationHtml = '';
+
+            paginationHtml += `
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="changePage(event, ${currentPage - 1})">Previous</a>
+                </li>`;
+
+            for (let i = 1; i <= totalPages; i++) {
+                paginationHtml += `
+                    <li class="page-item ${currentPage === i ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="changePage(event, ${i})">${i}</a>
+                    </li>`;
+            }
+
+            paginationHtml += `
+                <li class="page-item ${currentPage >= totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="changePage(event, ${currentPage + 1})">Next</a>
+                </li>`;
+
+            $('#paginationControls').html(paginationHtml);
+
+            const startEntry = allPermissions.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+            const endEntry = Math.min(currentPage * pageSize, allPermissions.length);
+            $('#paginationInfo').text(`Showing ${startEntry} to ${endEntry} of ${allPermissions.length} entries`);
+        }
+
+        function changePage(e, page) {
+            e.preventDefault();
+            const totalPages = Math.ceil(allPermissions.length / pageSize);
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderTable();
+        }
+
+        function editPermission(permissionId) {
+            const permission = allPermissions.find(p => p.permission_Id === permissionId);
+            if (permission) {
+                $('#permissionId').val(permission.permission_Id);
+                $('#permissionName').val(permission.permissionName);
+                $('#module').val(permission.module);
+                $('#permissionDescription').val(permission.description);
+                $('#permissionIsActive').prop('checked', permission.isActive);
+                $('#permissionModalLabel').text('Edit Permission');
+                $('#permissionModal').modal('show');
+            }
+        }
+
+        function archivePermission(permissionId) {
+            if (confirm('Are you sure you want to archive this permission?')) {
+                $.ajax({
+                    url: `${API_BASE_URL}/ArchivePermission/${permissionId}`,
+                    type: 'POST',
+                    success: function (response) {
+                        if (response && response.success) {
+                            loadPermissions();
+                        } else {
+                            alert(response.message || 'Error archiving permission');
+                        }
+                    }
+                });
+            }
+        }
+
+        $('#savePermissionBtn').click(function () {
+            const permissionId = $('#permissionId').val();
+            const permissionData = {
+                permission_Id: permissionId ? parseInt(permissionId) : 0,
+                permissionName: $('#permissionName').val(),
+                description: $('#permissionDescription').val(),
+                module: $('#module').val(),
+                isActive: $('#permissionIsActive').is(':checked')
+            };
+
+            const url = permissionId ? `${API_BASE_URL}/UpdatePermission` : `${API_BASE_URL}/AddPermission`;
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(permissionData),
+                success: function (response) {
+                    if (response && response.success) {
+                        $('#permissionModal').modal('hide');
+                        resetForm();
+                        loadPermissions();
+                    } else {
+                        alert(response.message || 'Error saving');
+                    }
+                }
+            });
+        });
+
+        function resetForm() {
+            $('#permissionForm')[0].reset();
+            $('#permissionId').val('');
+            $('#permissionIsActive').prop('checked', true);
+            $('#permissionModalLabel').text('Add Permission');
+        }
+
+        $('#addPermissionBtn').click(resetForm);
+        $('#permissionModal').on('hidden.bs.modal', resetForm);
+    </script>
+}

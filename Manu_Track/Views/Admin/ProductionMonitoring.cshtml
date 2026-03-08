@@ -1,0 +1,275 @@
+﻿@{
+    ViewData["Title"] = "Production Monitoring";
+    var activeOrders = ViewBag.ActiveOrders as List<Manu_Track.Models.ProductOrder> ?? new List<Manu_Track.Models.ProductOrder>();
+    var completedOrders = ViewBag.CompletedOrders as List<Manu_Track.Models.ProductOrder> ?? new List<Manu_Track.Models.ProductOrder>();
+}
+
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h1 class="h4 fw-bold text-dark mb-1">Production Monitoring</h1>
+            <p class="text-muted small mb-0">Track real-time manufacturing progress and order fulfillment.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-dark btn-sm fw-medium px-3" onclick="refreshProduction()">
+                <i class="bi bi-arrow-clockwise me-2" id="refreshIcon"></i>Refresh
+            </button>
+            <a href="/Admin/ExportProductionData" class="btn btn-outline-dark btn-sm fw-medium px-3">
+                <i class="bi bi-box-arrow-up-right me-2"></i>Export Data
+            </a>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs gap-4 border-0" id="productionTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="active-tab" data-bs-toggle="tab" data-bs-target="#active" type="button" role="tab">
+                Active Production (<span id="activeCount">@activeOrders.Count</span>)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="completed-tab" data-bs-toggle="tab" data-bs-target="#completed" type="button" role="tab">
+                Recently Completed (<span id="completedCount">@completedOrders.Count</span>)
+            </button>
+        </li>
+    </ul>
+
+    <div class="card main-table-card border-0 shadow-sm">
+        <div class="tab-content" id="productionTabsContent">
+
+            <div class="tab-pane fade show active" id="active" role="tabpanel">
+                <div class="table-responsive">
+                    <table class="mb-0 table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Product Name</th>
+                                <th>Quantity</th>
+                                <th>Status</th>
+                                <th style="width: 200px;">Progress</th>
+                                <th class="text-end">Est. Completion</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (activeOrders.Count > 0)
+                            {
+                                @foreach (var order in activeOrders)
+                                {
+                                    var daysRemaining = (order.DueDate - DateTime.UtcNow).Days;
+                                    var totalDays = (order.DueDate - order.CreatedAt).Days;
+                                    var progressPercent = totalDays > 0 ? Math.Min(Math.Max(((totalDays - daysRemaining) * 100 / totalDays), 5), 95) : 50;
+                                    var isOverdue = daysRemaining < 0;
+                                    <tr>
+                                        <td class="fw-bold text-primary-emphasis">#@order.OrderNumber</td>
+                                        <td class="fw-medium">@order.ProductName</td>
+                                        <td>@order.Quantity <span class="text-muted">units</span></td>
+                                        <td>
+                                            <span class="badge-status @(isOverdue ? "danger" : "warning")">
+                                                @(isOverdue ? "Overdue" : "In Progress")
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="progress flex-grow-1">
+                                                    <div class="progress-bar @(isOverdue ? "bg-danger" : "")" style="width: @progressPercent%;"></div>
+                                                </div>
+                                                <span class="text-muted small-text">@progressPercent%</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-secondary text-end">
+                                            @if (isOverdue)
+                                            {
+                                                <span class="text-danger">@Math.Abs(daysRemaining) days overdue</span>
+                                            }
+                                            else
+                                            {
+                                                @order.DueDate.ToString("MMM dd, yyyy")
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center py-5">
+                                        <p class="text-muted mb-0">No active production orders at the moment.</p>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="completed" role="tabpanel">
+                <div class="table-responsive">
+                    <table class="mb-0 table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Product Name</th>
+                                <th>Quantity</th>
+                                <th>Status</th>
+                                <th style="width: 200px;">Progress</th>
+                                <th class="text-end">Completion Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (completedOrders.Count > 0)
+                            {
+                                @foreach (var order in completedOrders)
+                                {
+                                    <tr>
+                                        <td class="fw-bold text-primary-emphasis">#@order.OrderNumber</td>
+                                        <td class="fw-medium">@order.ProductName</td>
+                                        <td>@order.Quantity <span class="text-muted">units</span></td>
+                                        <td><span class="badge-status success">Completed</span></td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="progress flex-grow-1">
+                                                    <div class="progress-bar bg-success" style="width: 100%;"></div>
+                                                </div>
+                                                <span class="text-muted small-text">100%</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-secondary text-end">@order.CompletedAt?.ToString("MMM dd, yyyy")</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center py-5">
+                                        <p class="text-muted mb-0">No completed orders yet.</p>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --primary-accent: #4f46e5;
+        --table-header-bg: #f9fafb;
+        --border-color: #f3f4f6;
+    }
+
+    body {
+        background-color: #f8fafc;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        color: #1f2937;
+    }
+
+    /* Tabs Styling */
+    .nav-tabs .nav-link {
+        border: none;
+        color: #6b7280;
+        font-size: 0.9rem;
+        font-weight: 500;
+        padding: 0.75rem 0.25rem;
+        transition: color 0.2s;
+        border-bottom: 2px solid transparent;
+    }
+
+        .nav-tabs .nav-link:hover {
+            color: #111827;
+        }
+
+        .nav-tabs .nav-link.active {
+            background: transparent;
+            color: var(--primary-accent);
+            border-bottom: 2px solid var(--primary-accent);
+        }
+
+    /* Table & Card Refinement */
+    .main-table-card {
+        border-radius: 0 12px 12px 12px;
+        overflow: hidden;
+    }
+
+    .table thead th {
+        background-color: var(--table-header-bg);
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+        color: #6b7280;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .table tbody td {
+        padding: 1.25rem 1.5rem;
+        font-size: 0.875rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    /* Status Badges */
+    .badge-status {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .badge-status.warning {
+        background: #fffbeb;
+        color: #92400e;
+    }
+
+    .badge-status.success {
+        background: #f0fdf4;
+        color: #166534;
+    }
+
+    .badge-status.danger {
+        background: #fef2f2;
+        color: #b91c1c;
+    }
+
+    .badge-status.neutral {
+        background: #f3f4f6;
+        color: #374151;
+    }
+
+    /* Progress Bars */
+    .progress {
+        height: 8px;
+        background-color: #e5e7eb;
+        border-radius: 4px;
+    }
+
+    .progress-bar {
+        background-color: var(--primary-accent);
+        border-radius: 4px;
+    }
+
+    .small-text {
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .spinning {
+        animation: spin 1s linear infinite;
+    }
+
+    @@keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+</style>
+
+<script>
+    function refreshProduction() {
+        const icon = document.getElementById('refreshIcon');
+        icon.classList.add('spinning');
+        setTimeout(() => window.location.reload(), 500);
+    }
+</script>

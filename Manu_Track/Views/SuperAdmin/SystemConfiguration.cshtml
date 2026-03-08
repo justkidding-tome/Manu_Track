@@ -1,0 +1,241 @@
+﻿@{
+    ViewData["Title"] = "System Configuration";
+}
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+
+<div class="config-wrapper py-5">
+    <div class="container">
+        <header class="mb-5">
+            <h1 class="h2 fw-bold text-dark">System Configuration</h1>
+            <p class="text-muted">Global settings and operational policies for ManuTrack Inc.</p>
+        </header>
+
+        <div class="row g-4">
+            <div class="col-lg-3">
+                <nav class="nav flex-column side-nav rounded-3 bg-white p-2 shadow-sm">
+                    <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#company" type="button">
+                        <i class="bi bi-building"></i> Company Info
+                    </button>
+                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tax" type="button">
+                        <i class="bi bi-percent"></i> Tax Settings
+                    </button>
+                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#production" type="button">
+                        <i class="bi bi-hammer"></i> Production
+                    </button>
+                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#notification" type="button">
+                        <i class="bi bi-bell"></i> Notifications
+                    </button>
+                </nav>
+            </div>
+
+            <div class="col-lg-9">
+                <div class="tab-content rounded-3 border bg-white shadow-sm">
+
+                    <div class="tab-pane fade show active p-md-5 p-4" id="company" role="tabpanel">
+                        <div class="section-title mb-4">
+                            <h4 class="fw-bold">Company Information</h4>
+                            <p class="small text-muted">Update your primary business details and contact info.</p>
+                        </div>
+                        <form>
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <label class="form-label">Company Name</label>
+                                    <input type="text" class="form-control" value="ManuTrack Inc.">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Company Email</label>
+                                    <input type="email" class="form-control" value="info@manutrack.com">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Phone Number</label>
+                                    <input type="tel" class="form-control" value="+63 (920) 123-4567">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Website</label>
+                                    <input type="url" class="form-control" value="https://www.manutrack.com">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Office Address</label>
+                                    <textarea class="form-control" rows="2">123 Business Street, Metro Manila, Philippines 1200</textarea>
+                                </div>
+                            </div>
+                            <div class="border-top mt-5 pt-4">
+                                <button type="submit" class="btn btn-primary fw-medium px-4 py-2">Save Changes</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="tab-pane fade p-md-5 p-4" id="tax" role="tabpanel">
+                        <div class="section-title mb-4">
+                            <h4 class="fw-bold">Tax Settings</h4>
+                            <p class="small text-muted">Configure how taxes are calculated across orders.</p>
+                        </div>
+                        <form>
+                            <div class="row g-4 mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label">Standard Tax Rate (%)</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" value="12.00" step="0.01">
+                                        <span class="input-group-text bg-light text-muted border-start-0">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Excise Tax Rate (%)</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" value="0.00" step="0.01">
+                                        <span class="input-group-text bg-light text-muted border-start-0">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="vstack mb-4 gap-3">
+                                <div class="form-check form-switch custom-switch">
+                                    <input class="form-check-input" type="checkbox" id="autoCalculateTax" checked>
+                                    <label class="form-check-label ms-2" for="autoCalculateTax">Auto-calculate Tax on Invoices</label>
+                                </div>
+                                <div class="form-check form-switch custom-switch">
+                                    <input class="form-check-input" type="checkbox" id="enableTaxExemption" checked>
+                                    <label class="form-check-label ms-2" for="enableTaxExemption">Enable Tax Exemption for Bulk Orders</label>
+                                </div>
+                            </div>
+                            <div class="border-top mt-5 pt-4">
+                                <button type="submit" class="btn btn-primary fw-medium px-4 py-2">Save Tax Settings</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="tab-pane fade p-md-5 p-4" id="production" role="tabpanel">
+                        <div class section-title mb-4">
+                            <h4 class="fw-bold">Production Policies</h4>
+                            <p class="small text-muted">Set constraints for manufacturing and quality control.</p>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label">Min. Batch Size</label>
+                                <input type="number" class="form-control" value="100">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Max. Batch Size</label>
+                                <input type="number" class="form-control" value="10000">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Lead Time (Days)</label>
+                                <input type="number" class="form-control" value="7">
+                            </div>
+                        </div>
+                        <div class="border-top mt-5 pt-4">
+                            <button type="submit" class="btn btn-primary fw-medium px-4 py-2">Save Policies</button>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade p-md-5 p-4" id="notification" role="tabpanel">
+                        <div class="section-title mb-4">
+                            <h4 class="fw-bold">Notifications</h4>
+                            <p class="small text-muted">Control how and when you receive system alerts.</p>
+                        </div>
+                        <div class="vstack gap-3">
+                            <div class="form-check form-switch custom-switch">
+                                <input class="form-check-input" type="checkbox" id="notif1" checked>
+                                <label class="form-check-label ms-2" for="notif1">Order Status Updates</label>
+                            </div>
+                            <div class="form-check form-switch custom-switch">
+                                <input class="form-check-input" type="checkbox" id="notif2" checked>
+                                <label class="form-check-label ms-2" for="notif2">Low Stock Alerts</label>
+                            </div>
+                        </div>
+                        <div class="border-top mt-5 pt-4">
+                            <button type="submit" class="btn btn-primary fw-medium px-4 py-2">Save Notifications</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --primary-color: #2563eb;
+        --bg-body: #f8fafc;
+        --border-color: #e2e8f0;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+    }
+
+    body {
+        background-color: var(--bg-body);
+        font-family: 'Inter', sans-serif;
+        color: var(--text-main);
+    }
+
+    /* Side Nav Styling */
+    .side-nav {
+        border: 1px solid var(--border-color);
+    }
+
+        .side-nav .nav-link {
+            color: var(--text-muted);
+            font-weight: 500;
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            margin-bottom: 2px;
+            transition: all 0.2s;
+            text-align: left;
+            border: none;
+            background: transparent;
+        }
+
+            .side-nav .nav-link i {
+                margin-right: 10px;
+                font-size: 1.1rem;
+            }
+
+            .side-nav .nav-link:hover {
+                background-color: #f1f5f9;
+                color: var(--primary-color);
+            }
+
+            .side-nav .nav-link.active {
+                background-color: #eff6ff;
+                color: var(--primary-color);
+            }
+
+    /* Form Controls */
+    .form-label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-main);
+        margin-bottom: 0.5rem;
+    }
+
+    .form-control {
+        padding: 0.6rem 0.8rem;
+        border-color: var(--border-color);
+        font-size: 0.95rem;
+    }
+
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+    /* Custom Switch Styling */
+    .custom-switch .form-check-input {
+        width: 2.8em;
+        height: 1.5em;
+        cursor: pointer;
+    }
+
+    .custom-switch .form-check-label {
+        padding-top: 2px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+    /* Tab Transitions */
+    .tab-pane.fade {
+        transition: opacity 0.15s linear;
+    }
+</style>

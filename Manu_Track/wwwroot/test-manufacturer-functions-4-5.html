@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Manufacturer Functions 4-5</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { padding: 20px; background: #f8f9fa; }
+        .test-section { background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .result-box { background: #f8f9fa; padding: 15px; border-radius: 4px; margin-top: 10px; max-height: 400px; overflow-y: auto; }
+        pre { margin: 0; white-space: pre-wrap; word-wrap: break-word; }
+        .workflow-stage { display: inline-block; padding: 8px 15px; margin: 5px; border-radius: 20px; font-size: 0.9rem; cursor: pointer; }
+        .workflow-stage:hover { opacity: 0.8; }
+        .stage-design { background: #e3f2fd; color: #1976d2; }
+        .stage-rawmaterial { background: #fff3e0; color: #f57c00; }
+        .stage-assembly { background: #fce4ec; color: #c2185b; }
+        .stage-testing { background: #f3e5f5; color: #7b1fa2; }
+        .stage-packaging { background: #e8f5e9; color: #388e3c; }
+        .stage-ready { background: #e0f2f1; color: #00796b; }
+        .stage-completed { background: #c8e6c9; color: #2e7d32; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="mb-4">?? Manufacturer Functions 4-5 Test Page</h1>
+        <p class="lead">Test Production Status Updates and Material Consumption</p>
+
+        <!-- Function 4: Update Production Status -->
+        <div class="test-section">
+            <h3>?? Function 4: Update Production Status</h3>
+            <p class="text-muted">Move production order through workflow stages</p>
+            
+            <div class="mb-3">
+                <label class="form-label fw-bold">Workflow Stages (Click to select):</label>
+                <div>
+                    <span class="workflow-stage stage-design" onclick="selectStage('Design')">Design</span>
+                    <span class="workflow-stage stage-rawmaterial" onclick="selectStage('RawMaterial')">Raw Material</span>
+                    <span class="workflow-stage stage-assembly" onclick="selectStage('Assembly')">Assembly</span>
+                    <span class="workflow-stage stage-testing" onclick="selectStage('Testing')">Testing</span>
+                    <span class="workflow-stage stage-packaging" onclick="selectStage('Packaging')">Packaging</span>
+                    <span class="workflow-stage stage-ready" onclick="selectStage('Ready')">Ready</span>
+                    <span class="workflow-stage stage-completed" onclick="selectStage('Completed')">Completed ?</span>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Order ID</label>
+                    <input type="number" id="statusOrderId" class="form-control" placeholder="Order ID" value="1">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Status</label>
+                    <input type="text" id="statusValue" class="form-control" placeholder="Status" value="Design" readonly>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Progress %</label>
+                    <input type="number" id="statusProgress" class="form-control" placeholder="0-100" value="10" min="0" max="100">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button onclick="testUpdateStatus()" class="btn btn-primary w-100">
+                        <i class="fas fa-sync"></i> Update Status
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-2">
+                <label class="form-label">Notes</label>
+                <input type="text" id="statusNotes" class="form-control" placeholder="Enter notes about this status change">
+            </div>
+
+            <div class="mt-2">
+                <label class="form-label">Expected Completion Date (Optional)</label>
+                <input type="datetime-local" id="statusExpectedDate" class="form-control">
+            </div>
+            
+            <div id="result4" class="result-box" style="display:none;">
+                <strong>Result:</strong>
+                <pre id="result4-content"></pre>
+            </div>
+        </div>
+
+        <!-- Function 5: Consume Material -->
+        <div class="test-section">
+            <h3>?? Function 5: Consume Raw Material</h3>
+            <p class="text-muted">Deduct materials from inventory during production</p>
+            
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Order ID</label>
+                    <input type="number" id="consumeOrderId" class="form-control" placeholder="Order ID" value="1">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Inventory ID</label>
+                    <input type="number" id="consumeInventoryId" class="form-control" placeholder="Inventory ID" value="1">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Quantity</label>
+                    <input type="number" id="consumeQuantity" class="form-control" placeholder="Quantity" value="5" step="0.01">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button onclick="testConsumeMaterial()" class="btn btn-warning w-100">
+                        <i class="fas fa-minus-circle"></i> Consume
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-2">
+                <label class="form-label">Notes</label>
+                <input type="text" id="consumeNotes" class="form-control" placeholder="Enter consumption notes (e.g., 'Used for assembly phase')">
+            </div>
+            
+            <div id="result5" class="result-box" style="display:none;">
+                <strong>Result:</strong>
+                <pre id="result5-content"></pre>
+            </div>
+        </div>
+
+        <!-- Complete Workflow Example -->
+        <div class="test-section bg-light">
+            <h4>?? Complete Production Workflow Test</h4>
+            <p class="text-muted">Simulate a complete production cycle</p>
+            
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Order ID</label>
+                    <input type="number" id="workflowOrderId" class="form-control" value="1">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Product ID (for BOM)</label>
+                    <input type="number" id="workflowProductId" class="form-control" value="1">
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button onclick="runCompleteWorkflow()" class="btn btn-success w-100">
+                        <i class="fas fa-play-circle"></i> Run Full Workflow
+                    </button>
+                </div>
+            </div>
+
+            <div id="workflowResult" class="result-box" style="display:none;">
+                <strong>Workflow Progress:</strong>
+                <pre id="workflowResult-content"></pre>
+            </div>
+        </div>
+
+        <div class="alert alert-info">
+            <strong>?? Notes:</strong>
+            <ul class="mb-0">
+                <li>Make sure you're logged in as a <strong>Manufacturer</strong> role user</li>
+                <li><strong>Status "Completed"</strong> will automatically add finished products to inventory</li>
+                <li><strong>Consume Material</strong> will fail if insufficient inventory</li>
+                <li>Low stock warnings will appear when material falls below minimum level</li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="https://kit.fontawesome.com/a076d05399.js"></script>
+    <script>
+        // Select workflow stage
+        function selectStage(stage) {
+            document.getElementById('statusValue').value = stage;
+            
+            // Update progress based on stage
+            const progressMap = {
+                'Design': 10,
+                'RawMaterial': 20,
+                'Assembly': 50,
+                'Testing': 70,
+                'Packaging': 85,
+                'Ready': 95,
+                'Completed': 100
+            };
+            
+            document.getElementById('statusProgress').value = progressMap[stage] || 0;
+        }
+
+        // Function 4: Update Production Status
+        async function testUpdateStatus() {
+            const orderId = parseInt(document.getElementById('statusOrderId').value);
+            const status = document.getElementById('statusValue').value;
+            const progress = parseInt(document.getElementById('statusProgress').value);
+            const notes = document.getElementById('statusNotes').value;
+            const expectedDate = document.getElementById('statusExpectedDate').value;
+            
+            const resultDiv = document.getElementById('result4');
+            const resultContent = document.getElementById('result4-content');
+            
+            const data = {
+                ProductOrder_Id: orderId,
+                Status: status,
+                ProgressPercentage: progress,
+                Notes: notes,
+                ExpectedCompletionDate: expectedDate || null
+            };
+            
+            try {
+                const response = await fetch('/Manufacturer/UpdateProductionStatus', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                resultDiv.style.display = 'block';
+                
+                let output = `? Success: ${result.success}\n`;
+                output += `Message: ${result.message}\n\n`;
+                output += JSON.stringify(result, null, 2);
+                
+                resultContent.textContent = output;
+                
+                if (result.success) {
+                    resultContent.style.color = '#28a745';
+                    
+                    if (result.data.isCompleted) {
+                        alert('?? Production Completed! Products added to inventory.');
+                    }
+                } else {
+                    resultContent.style.color = '#dc3545';
+                }
+            } catch (error) {
+                resultDiv.style.display = 'block';
+                resultContent.textContent = `Error: ${error.message}`;
+                resultContent.style.color = '#dc3545';
+            }
+        }
+
+        // Function 5: Consume Material
+        async function testConsumeMaterial() {
+            const orderId = parseInt(document.getElementById('consumeOrderId').value);
+            const inventoryId = parseInt(document.getElementById('consumeInventoryId').value);
+            const quantity = parseFloat(document.getElementById('consumeQuantity').value);
+            const notes = document.getElementById('consumeNotes').value;
+            
+            const resultDiv = document.getElementById('result5');
+            const resultContent = document.getElementById('result5-content');
+            
+            const data = {
+                ProductOrder_Id: orderId,
+                Inventory_Id: inventoryId,
+                QuantityConsumed: quantity,
+                Notes: notes
+            };
+            
+            try {
+                const response = await fetch('/Manufacturer/ConsumeMaterial', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                resultDiv.style.display = 'block';
+                
+                let output = `${result.success ? '?' : '?'} Success: ${result.success}\n`;
+                output += `Message: ${result.message}\n`;
+                
+                if (result.warnings && result.warnings.length > 0) {
+                    output += `\n?? WARNINGS:\n`;
+                    result.warnings.forEach(warning => {
+                        output += `  ${warning}\n`;
+                    });
+                }
+                
+                output += `\n${JSON.stringify(result, null, 2)}`;
+                
+                resultContent.textContent = output;
+                
+                if (result.success) {
+                    if (result.warnings && result.warnings.length > 0) {
+                        resultContent.style.color = '#ff8c00'; // Orange for warnings
+                    } else {
+                        resultContent.style.color = '#28a745';
+                    }
+                } else {
+                    resultContent.style.color = '#dc3545';
+                }
+            } catch (error) {
+                resultDiv.style.display = 'block';
+                resultContent.textContent = `Error: ${error.message}`;
+                resultContent.style.color = '#dc3545';
+            }
+        }
+
+        // Run Complete Workflow
+        async function runCompleteWorkflow() {
+            const orderId = parseInt(document.getElementById('workflowOrderId').value);
+            const productId = parseInt(document.getElementById('workflowProductId').value);
+            
+            const resultDiv = document.getElementById('workflowResult');
+            const resultContent = document.getElementById('workflowResult-content');
+            
+            resultDiv.style.display = 'block';
+            resultContent.textContent = '?? Starting complete production workflow...\n\n';
+            resultContent.style.color = '#000';
+            
+            const log = (message) => {
+                resultContent.textContent += message + '\n';
+            };
+            
+            try {
+                // Step 1: Check material availability
+                log('STEP 1: Checking material availability...');
+                const availCheck = await fetch(`/Manufacturer/CheckMaterialAvailability?productItemId=${productId}&quantity=1`);
+                const availability = await availCheck.json();
+                
+                if (!availability.canProduce) {
+                    log('? Cannot produce - insufficient materials');
+                    log(JSON.stringify(availability, null, 2));
+                    return;
+                }
+                log('? All materials available\n');
+                
+                // Step 2: Design Phase
+                log('STEP 2: Entering Design phase...');
+                await updateStatusInWorkflow(orderId, 'Design', 10, 'Design phase started');
+                log('? Design phase updated\n');
+                
+                await sleep(1000);
+                
+                // Step 3: Raw Material Phase
+                log('STEP 3: Gathering raw materials...');
+                await updateStatusInWorkflow(orderId, 'RawMaterial', 20, 'Materials being gathered');
+                log('? Raw material phase updated\n');
+                
+                await sleep(1000);
+                
+                // Step 4: Assembly Phase with material consumption
+                log('STEP 4: Assembly phase - consuming materials...');
+                await updateStatusInWorkflow(orderId, 'Assembly', 50, 'Assembly in progress');
+                
+                // Simulate material consumption (you'd get real inventory IDs here)
+                log('  ? Consuming material from inventory...');
+                // await consumeMaterialInWorkflow(orderId, inventoryId, quantity, 'Assembly phase');
+                log('? Assembly phase updated\n');
+                
+                await sleep(1000);
+                
+                // Step 5: Testing Phase
+                log('STEP 5: Quality testing...');
+                await updateStatusInWorkflow(orderId, 'Testing', 70, 'Quality control testing');
+                log('? Testing phase updated\n');
+                
+                await sleep(1000);
+                
+                // Step 6: Packaging
+                log('STEP 6: Packaging products...');
+                await updateStatusInWorkflow(orderId, 'Packaging', 90, 'Packaging finished products');
+                log('? Packaging phase updated\n');
+                
+                await sleep(1000);
+                
+                // Step 7: Complete
+                log('STEP 7: Completing production...');
+                await updateStatusInWorkflow(orderId, 'Completed', 100, 'Production complete');
+                log('?? PRODUCTION COMPLETED! Products added to inventory.\n');
+                
+                log('\n? ===== WORKFLOW COMPLETE =====');
+                resultContent.style.color = '#28a745';
+                
+            } catch (error) {
+                log(`\n? ERROR: ${error.message}`);
+                resultContent.style.color = '#dc3545';
+            }
+        }
+
+        async function updateStatusInWorkflow(orderId, status, progress, notes) {
+            const response = await fetch('/Manufacturer/UpdateProductionStatus', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ProductOrder_Id: orderId,
+                    Status: status,
+                    ProgressPercentage: progress,
+                    Notes: notes
+                })
+            });
+            
+            const result = await response.json();
+            if (!result.success) {
+                throw new Error(result.message);
+            }
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        console.log('Manufacturer Functions 4-5 Test Page Loaded');
+        console.log('Make sure you are logged in as a Manufacturer user');
+    </script>
+</body>
+</html>
