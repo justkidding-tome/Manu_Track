@@ -137,7 +137,6 @@
 
                 <li class="menu-label sub-label">Tracking & Monitoring</li>
                 @MenuItem("Manufacturer", "ProductionActivityLogs", "bi-clock-history", "Activity Logs")
-                @MenuItem("Manufacturer", "QualityCheck", "bi-shield-check", "Quality Control")
                 @MenuItem("Manufacturer", "ArchiveHistory", "bi-archive", "BOM Archive History")
 
                 <li class="menu-label sub-label">Reports & Analytics</li>
@@ -187,6 +186,15 @@
         --side-text-dark: #1e293b;
         --side-hover: #f8fafc;
         --sidebar-width: 260px;
+    }
+
+    /* Force a consistent white sidebar background regardless of OS theme */
+    .sidebar,
+    .sidebar-header,
+    .sidebar-footer,
+    .brand-link {
+        background-color: #ffffff !important;
+        color: var(--side-text-dark) !important;
     }
 
     /* --- SIDEBAR BASE --- */
@@ -404,30 +412,39 @@
 
     /* --- DARK MODE --- */
     @@media (prefers-color-scheme: dark) {
+        /* Keep sidebar visually consistent and white even in dark mode */
         :root {
-            --side-bg: #0f172a;
-            --side-border: #1e293b;
+            --side-border: #e6e9ef;
             --side-accent: #60a5fa;
-            --side-text: #94a3b8;
-            --side-text-dark: #f1f5f9;
-            --side-hover: #1e293b;
+            --side-text: #64748b;
+            --side-text-dark: #1e293b;
+            --side-hover: #f8fafc;
+        }
+
+        .sidebar,
+        .sidebar-header,
+        .sidebar-footer {
+            background-color: #ffffff !important;
+            border-right: 1px solid var(--side-border) !important;
+            color: var(--side-text-dark) !important;
         }
 
         .menu-link.active {
-            background: rgba(96, 165, 250, 0.1) !important;
+            background: #eff6ff !important;
+            color: var(--side-accent) !important;
         }
 
         .user-card {
-            background: #1e293b;
+            background: var(--side-hover) !important;
         }
 
         .brand-logo {
-            filter: brightness(0) invert(1);
+            filter: none !important;
         }
 
         .btn-logout:hover {
-            background: rgba(220, 38, 38, 0.2);
-            color: #ef4444;
+            background: #fee2e2;
+            color: #dc2626;
         }
     }
 </style>

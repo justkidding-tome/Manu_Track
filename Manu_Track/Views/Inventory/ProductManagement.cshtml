@@ -666,12 +666,8 @@
                             onclick="loadProductDetails(${product.productItem_Id}, '${escapeHtml(product.prodName)}', '${product.category}', '${product.unit}', ${product.unitCost}, '${escapeHtml(product.description || '')}')" title="View Details">
                         <i class="fas fa-eye text-info"></i>
                     </button>
-                    <button class="btn btn-sm btn-light border-0" onclick="viewBOM(${product.productItem_Id}, '${escapeHtml(product.prodName)}')" title="View BOM">
-                        <i class="fas fa-list-ul text-success"></i>
-                    </button>
-                    <button class="btn btn-sm btn-light border-0" onclick="quickCheckAvailability(${product.productItem_Id}, '${escapeHtml(product.prodName)}')" title="Check Production Readiness">
-                        <i class="fas fa-clipboard-check text-warning"></i>
-                    </button>
+                  
+                   
                 </td>
             `;
             tbody.appendChild(row);

@@ -9,9 +9,26 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Manu_Track.styles.css" asp-append-version="true" />
     <style>
+        :root {
+            --page-bg-top: rgba(8, 25, 47, 0.28);
+            --page-bg-bottom: rgba(8, 25, 47, 0.46);
+            --container-max: 920px;
+            --page-padding: 1.25rem;
+            --font-stack: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            font-family: var(--font-stack);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            color: #0b2447;
+        }
+
         body {
-            /* Background image with fallback gradient */
-            background: linear-gradient(135deg, gray, rgba(217, 217, 217, 0.9) 100%), url('https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80');
+            /* Subtle dark-blue overlay on top of an editorial image for contrast */
+            background: linear-gradient(135deg, var(--page-bg-top), var(--page-bg-bottom)), url('https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80');
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
@@ -20,11 +37,25 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: var(--page-padding);
         }
 
+        /* Centered container that holds the login card. Keeps same max width but adds consistent padding and subtle backdrop */
         .login-container {
             width: 100%;
-            max-width: 900px;
+            max-width: var(--container-max);
+            box-sizing: border-box;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        /* Ensure forms/cards inside have breathing room on very small screens */
+        &#64;media (max-width: 576px) {
+            body { padding: 0.5rem; }
+            .login-container { padding: 0.5rem; }
         }
     </style>
 </head>
