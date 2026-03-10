@@ -1,0 +1,502 @@
+@{
+    ViewData["Title"] = "Production Reports";
+}
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+
+<style>
+    :root {
+        --primary: #2563eb;
+        --primary-soft: #eff6ff;
+        --success: #059669;
+        --success-soft: #ecfdf5;
+        --warning: #d97706;
+        --warning-soft: #fffbeb;
+        --danger: #dc2626;
+        --danger-soft: #fef2f2;
+        --text-heading: #0f172a;
+        --text-body: #475569;
+        --card-border: #e2e8f0;
+    }
+
+    body {
+        font-family: 'Inter', sans-serif;
+        background-color: #f8fafc;
+        color: var(--text-body);
+    }
+
+    .report-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem;
+    }
+
+    .report-header {
+        margin-bottom: 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .report-header h1 {
+        color: var(--text-heading);
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .report-actions {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .btn-export {
+        padding: 0.5rem 1.25rem;
+        border: 1px solid var(--card-border);
+        background: white;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .btn-export:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+    }
+
+    .report-filters {
+        background: white;
+        border: 1px solid var(--card-border);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .filter-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .filter-group label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: var(--text-heading);
+    }
+
+    .filter-group input,
+    .filter-group select {
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--card-border);
+        border-radius: 6px;
+        font-size: 0.875rem;
+        font-family: inherit;
+    }
+
+    .btn-generate {
+        background: var(--primary);
+        color: white;
+        padding: 0.5rem 1.5rem;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: background 0.2s;
+    }
+
+    .btn-generate:hover {
+        background: #1d4ed8;
+    }
+
+    .report-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .summary-card {
+        background: white;
+        border: 1px solid var(--card-border);
+        border-radius: 12px;
+        padding: 1.5rem;
+    }
+
+    .summary-card h3 {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-body);
+        margin: 0 0 0.75rem 0;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+    }
+
+    .summary-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-heading);
+    }
+
+    .summary-subtitle {
+        font-size: 0.75rem;
+        color: var(--text-body);
+        margin-top: 0.5rem;
+    }
+
+    .report-table {
+        background: white;
+        border: 1px solid var(--card-border);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .table-header {
+        background-color: #f3f4f6;
+        padding: 1rem;
+        border-bottom: 1px solid var(--card-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-header h2 {
+        font-size: 1rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    thead {
+        background-color: #f9fafb;
+        border-bottom: 2px solid var(--card-border);
+    }
+
+    th {
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.875rem;
+        color: var(--text-heading);
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+    }
+
+    td {
+        padding: 1rem;
+        border-bottom: 1px solid var(--card-border);
+        font-size: 0.875rem;
+    }
+
+    tbody tr:hover {
+        background-color: #f9fafb;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .status-completed {
+        background-color: var(--success-soft);
+        color: var(--success);
+    }
+
+    .status-pending {
+        background-color: var(--warning-soft);
+        color: var(--warning);
+    }
+
+    .status-design {
+        background-color: var(--primary-soft);
+        color: var(--primary);
+    }
+
+    .progress-bar-container {
+        background-color: #e5e7eb;
+        border-radius: 4px;
+        height: 6px;
+        overflow: hidden;
+    }
+
+    .progress-bar {
+        background-color: var(--success);
+        height: 100%;
+        transition: width 0.3s;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 2rem;
+        color: var(--text-body);
+    }
+
+    .spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid var(--card-border);
+        border-radius: 50%;
+        border-top-color: var(--primary);
+        -webkit-animation: spin 0.6s linear infinite;
+        animation: spin 0.6s linear infinite;
+    }
+
+    -webkit-@@keyframes spin {
+        to { -webkit-transform: rotate(360deg); }
+    }
+
+    @@keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+
+<div class="report-container">
+    <div class="report-header">
+        <div>
+            <h1>Production Reports</h1>
+            <p style="color: var(--text-body); margin: 0.5rem 0 0 0;">Comprehensive production order analytics and insights</p>
+        </div>
+        <div class="report-actions">
+            <button class="btn-export" onclick="exportReport('csv')"><i class="bi bi-file-earmark-csv"></i> CSV</button>
+            <button class="btn-export" onclick="exportReport('excel')"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+            <button class="btn-export" onclick="exportReport('pdf')"><i class="bi bi-file-earmark-pdf"></i> PDF</button>
+        </div>
+    </div>
+
+    <div class="report-filters">
+        <h3 style="margin-top: 0; color: var(--text-heading); font-weight: 700;">Filter Options</h3>
+        <div class="filter-row">
+            <div class="filter-group">
+                <label>Start Date</label>
+                <input type="date" id="filterStartDate">
+            </div>
+            <div class="filter-group">
+                <label>End Date</label>
+                <input type="date" id="filterEndDate">
+            </div>
+            <div class="filter-group">
+                <label>Product Name</label>
+                <input type="text" id="filterProductName" placeholder="Enter product name">
+            </div>
+            <div class="filter-group">
+                <label>Status</label>
+                <select id="filterStatus">
+                    <option value="">All Statuses</option>
+                    <option value="Design">Design</option>
+                    <option value="RawMaterial">Raw Material</option>
+                    <option value="Assembly">Assembly</option>
+                    <option value="Testing">Testing</option>
+                    <option value="Packaging">Packaging</option>
+                    <option value="Ready">Ready</option>
+                    <option value="Completed">Completed</option>
+                </select>
+            </div>
+        </div>
+        <div class="filter-row">
+            <button class="btn-generate" onclick="generateReport()">Generate Report</button>
+        </div>
+    </div>
+
+    <div id="reportSummary" class="report-summary" style="display: none;">
+        <div class="summary-card">
+            <h3>Total Orders</h3>
+            <div class="summary-value" id="summaryTotalOrders">-</div>
+            <div class="summary-subtitle">Period total</div>
+        </div>
+        <div class="summary-card">
+            <h3>Completed Orders</h3>
+            <div class="summary-value" id="summaryCompletedOrders">-</div>
+            <div class="summary-subtitle">Successfully finished</div>
+        </div>
+        <div class="summary-card">
+            <h3>Completion Rate</h3>
+            <div class="summary-value" id="summaryCompletionRate">-</div>
+            <div class="summary-subtitle">Percentage completed</div>
+        </div>
+        <div class="summary-card">
+            <h3>Average Progress</h3>
+            <div class="summary-value" id="summaryAverageProgress">-</div>
+            <div class="summary-subtitle">Overall production stage</div>
+        </div>
+    </div>
+
+    <div class="report-table">
+        <div class="table-header">
+            <h2>Production Orders</h2>
+        </div>
+        <div class="table-wrapper">
+            <table id="reportTable">
+                <thead>
+                    <tr>
+                        <th>Order Number</th>
+                        <th>Product Name</th>
+                        <th>Quantity</th>
+                        <th>Created Date</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Progress</th>
+                        <th>Completed Date</th>
+                    </tr>
+                </thead>
+                <tbody id="reportTableBody">
+                    <tr>
+                        <td colspan="8" class="loading">
+                            <p>Click "Generate Report" to view production orders</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function generateReport() {
+        const startDate = document.getElementById('filterStartDate').value;
+        const endDate = document.getElementById('filterEndDate').value;
+        const productName = document.getElementById('filterProductName').value;
+        const status = document.getElementById('filterStatus').value;
+
+        const data = {
+            reportType: 'production',
+            startDate: startDate ? new Date(startDate).toISOString() : null,
+            endDate: endDate ? new Date(endDate).toISOString() : null,
+            productName: productName || null,
+            status: status || null
+        };
+
+        showLoading();
+
+        fetch('/SuperAdmin/GenerateReport', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success && result.data) {
+                displayReport(result.data);
+            } else {
+                alert('Error generating report: ' + (result.message || 'Unknown error'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error generating report');
+        })
+        .finally(() => hideLoading());
+    }
+
+    function displayReport(report) {
+        // Display summary
+        document.getElementById('reportSummary').style.display = 'grid';
+        document.getElementById('summaryTotalOrders').textContent = report.totalOrders;
+        document.getElementById('summaryCompletedOrders').textContent = report.completedOrders;
+        document.getElementById('summaryCompletionRate').textContent = Math.round((report.completedOrders / report.totalOrders) * 100) + '%';
+        document.getElementById('summaryAverageProgress').textContent = report.averageProgress + '%';
+
+        // Display table
+        const tbody = document.getElementById('reportTableBody');
+        tbody.innerHTML = '';
+
+        if (report.orders && report.orders.length > 0) {
+            report.orders.forEach(order => {
+                const row = document.createElement('tr');
+                const statusClass = order.status === 'Completed' ? 'status-completed' : 
+                                  (order.status === 'Pending' ? 'status-pending' : 'status-design');
+                
+                row.innerHTML = `
+                    <td><strong>${order.orderNumber}</strong></td>
+                    <td>${order.productName}</td>
+                    <td>${order.quantity}</td>
+                    <td>${new Date(order.createdDate).toLocaleDateString()}</td>
+                    <td>${new Date(order.dueDate).toLocaleDateString()}</td>
+                    <td><span class="status-badge ${statusClass}">${order.status}</span></td>
+                    <td>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" style="width: ${order.progress}%"></div>
+                        </div>
+                        <small style="color: var(--text-body);">${order.progress}%</small>
+                    </td>
+                    <td>${order.completedDate ? new Date(order.completedDate).toLocaleDateString() : '-'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        } else {
+            tbody.innerHTML = '<tr><td colspan="8" class="loading">No orders found for the selected criteria</td></tr>';
+        }
+    }
+
+    function exportReport(format) {
+        const startDate = document.getElementById('filterStartDate').value;
+        const endDate = document.getElementById('filterEndDate').value;
+        const productName = document.getElementById('filterProductName').value;
+        const status = document.getElementById('filterStatus').value;
+
+        const data = {
+            reportType: 'production',
+            exportFormat: format,
+            startDate: startDate ? new Date(startDate).toISOString() : null,
+            endDate: endDate ? new Date(endDate).toISOString() : null,
+            productName: productName || null,
+            status: status || null
+        };
+
+        // For file download via form submission
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/SuperAdmin/ExportReport';
+
+        for (const key in data) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = key;
+            input.value = data[key];
+            form.appendChild(input);
+        }
+
+        document.body.appendChild(form);
+        form.submit();
+        document.body.removeChild(form);
+    }
+
+    function showLoading() {
+        const tbody = document.getElementById('reportTableBody');
+        tbody.innerHTML = '<tr><td colspan="8" class="loading"><div class="spinner"></div><p>Generating report...</p></td></tr>';
+    }
+
+    function hideLoading() {
+        // Loading state will be replaced by displayReport
+    }
+
+    // Set default date range (last month)
+    window.addEventListener('DOMContentLoaded', () => {
+        const today = new Date();
+        const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
+        
+        document.getElementById('filterEndDate').valueAsDate = today;
+        document.getElementById('filterStartDate').valueAsDate = lastMonth;
+    });
+</script>

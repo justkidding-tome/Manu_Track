@@ -191,9 +191,7 @@
                 <h1 class="dashboard-title h4 mb-0">System Analytics</h1>
                 <p class="text-secondary small mb-0">Operational Overview</p>
             </div>
-            <button class="btn btn-sm btn-white border px-3 shadow-sm">
-                <i class="bi bi-download me-2"></i>Export All
-            </button>
+            
         </header>
 
         <div class="row g-3 kpi-row">
@@ -230,11 +228,11 @@
             <div class="col-md-3">
                 <div class="kpi-card shadow-sm">
                     <div class="d-flex align-items-center mb-1">
-                        <div class="icon-box bg-danger-soft text-danger"><i class="bi bi-box-seam"></i></div>
-                        <span class="kpi-label">Inventory</span>
+                        <div class="icon-box bg-danger-soft text-danger"><i class="bi bi-exclamation-triangle"></i></div>
+                        <span class="kpi-label">Issues</span>
                     </div>
-                    <h2 class="kpi-value">@ViewData["TotalInventoryItems"]</h2>
-                    <span class="text-dark small fw-medium">@ViewData["TotalInventoryValue"] Value</span>
+                    <h2 class="kpi-value">@ViewData["ProductionIssues"]</h2>
+                    <span class="text-danger small">Defect Rate: @ViewData["DefectRate"]%</span>
                 </div>
             </div>
         </div>
@@ -268,18 +266,33 @@
             <div class="col-lg-4">
                 <div class="data-card shadow-sm">
                     <div class="border-bottom px-4 py-3">
-                        <h6 class="fw-bold m-0">User Activity</h6>
+                        <h6 class="fw-bold m-0">Quality & Yield Metrics</h6>
                     </div>
                     <div class="card-body-scroll">
-                        <div class="d-flex justify-content-between align-items-end mb-2">
-                            <h2 class="fw-bold mb-0">@ViewData["ActiveUsers"]</h2>
-                            <span class="badge bg-primary-soft text-primary">Live Now</span>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="small text-muted">Average Yield</label>
+                                <span class="badge bg-success-soft text-success">@ViewData["AverageYield"]%</span>
+                            </div>
+                            <div class="progress" style="height: 8px; border-radius: 10px;">
+                                <div class="progress-bar bg-success" style="width: @ViewData["AverageYield"]%"></div>
+                            </div>
                         </div>
-                        <p class="text-muted small mb-3">Total Registered: @ViewData["TotalUsers"]</p>
-                        <div class="progress mb-2" style="height: 8px; border-radius: 10px;">
-                            <div class="progress-bar bg-primary" style="width: @activeRatio%"></div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="small text-muted">Defect Rate</label>
+                                <span class="badge bg-danger-soft text-danger">@ViewData["DefectRate"]%</span>
+                            </div>
+                            <div class="progress" style="height: 8px; border-radius: 10px;">
+                                <div class="progress-bar bg-danger" style="width: @ViewData["DefectRate"]%"></div>
+                            </div>
                         </div>
-                        <p class="small text-muted italic">@activeRatio% usage capacity utilized</p>
+                        <hr />
+                        <div class="d-flex justify-content-between align-items-end">
+                            <h5 class="fw-bold mb-0">Inventory Value</h5>
+                            <span class="badge bg-primary-soft text-primary fw-bold">@ViewData["TotalInventoryValue"]</span>
+                        </div>
+                        <p class="text-muted small mb-0">@ViewData["TotalInventoryItems"] items in stock</p>
                     </div>
                 </div>
             </div>

@@ -10,11 +10,19 @@ namespace Manu_Track.Controllers
     {
         private readonly ApplicationDBContext _context;
         private readonly AuditLogService _auditLogService;
+        private readonly IReportService _reportService;
+        private readonly IReportExportService _reportExportService;
 
-        public SuperAdminController(ApplicationDBContext context, AuditLogService auditLogService)
+        public SuperAdminController(
+            ApplicationDBContext context, 
+            AuditLogService auditLogService,
+            IReportService reportService,
+            IReportExportService reportExportService)
         {
             _context = context;
             _auditLogService = auditLogService;
+            _reportService = reportService;
+            _reportExportService = reportExportService;
         }
 
         private int GetCurrentUserId()
@@ -1086,36 +1094,62 @@ namespace Manu_Track.Controllers
 
             // Prepare analytics data
             DateTime now = DateTime.UtcNow;
-            
+
             // Production Analytics
             int totalProductionOrders = _context.ProductOrders.Count();
             int completedOrders = _context.ProductOrders.Count(p => p.CompletedAt.HasValue);
             int pendingOrders = totalProductionOrders - completedOrders;
-            
+            int productionIssuesCount = _context.ProductIssues.Count(pi => pi.Status == "Open");
+
             // Inventory Analytics
             int totalInventoryItems = _context.Inventories.Count();
-            decimal totalInventoryValue = _context.Inventories.Sum(i => (decimal)i.CurrentQuantity);
-            
+            decimal totalInventoryValue = _context.Inventories
+                .Include(i => i.ProductItem)
+                .Sum(i => (decimal)i.CurrentQuantity * i.ProductItem.UnitCost);
+
             // Sales Analytics
             decimal totalSalesRevenue = _context.ProductOrders.Sum(p => p.Sales);
             int totalSalesOrders = _context.ProductOrders.Count();
-            
+
             // User Analytics
             int totalUsers = _context.Users.Count();
             int activeUsers = _context.Users.Count(u => u.IsActive);
-            
+
+            // Production Quality Metrics
+            int completedWithDefects = _context.ProductOrders
+                .Include(p => p.ProductIssues)
+                .Count(p => p.CompletedAt.HasValue && p.ProductIssues.Any());
+
+            decimal defectRate = totalProductionOrders > 0 
+                ? Math.Round((decimal)(completedWithDefects * 100) / totalProductionOrders, 2)
+                : 0;
+
+            // Calculate average yield percentage
+            var productionOrders = _context.ProductOrders
+                .Where(p => p.ActualQuantity.HasValue && p.Quantity > 0)
+                .ToList();
+
+            decimal averageYield = productionOrders.Any() 
+                ? Math.Round(productionOrders.Average(p => p.YieldPercentage ?? 0), 2)
+                : 0;
+
             ViewData["TotalProductionOrders"] = totalProductionOrders;
             ViewData["CompletedOrders"] = completedOrders;
             ViewData["PendingOrders"] = pendingOrders;
-            ViewData["ProductionCompletion"] = totalProductionOrders > 0 ? (completedOrders * 100 / totalProductionOrders) : 0;
-            
+            ViewData["ProductionCompletion"] = totalProductionOrders > 0 
+                ? (int)Math.Round((decimal)(completedOrders * 100) / totalProductionOrders)
+                : 0;
+            ViewData["ProductionIssues"] = productionIssuesCount;
+            ViewData["DefectRate"] = defectRate;
+            ViewData["AverageYield"] = averageYield;
+
             ViewData["TotalInventoryItems"] = totalInventoryItems;
             ViewData["TotalInventoryValue"] = "₱" + totalInventoryValue.ToString("N2");
-            
+
             ViewData["TotalSalesRevenue"] = "₱" + totalSalesRevenue.ToString("N2");
             ViewData["TotalSalesOrders"] = totalSalesOrders;
             ViewData["AverageSalesPerOrder"] = totalSalesOrders > 0 ? "₱" + (totalSalesRevenue / totalSalesOrders).ToString("N2") : "₱0.00";
-            
+
             ViewData["TotalUsers"] = totalUsers;
             ViewData["ActiveUsers"] = activeUsers;
 
@@ -1519,6 +1553,204 @@ namespace Manu_Track.Controllers
             ViewBag.RecentTransactions = recentTransactions;
 
             return View("~/Views/Admin/StockMonitoring.cshtml");
+        }
+
+        [HttpGet]
+        public IActionResult ProductionReports()
+        {
+            var userRole = HttpContext.Session.GetString("UserRole");
+            if (string.IsNullOrEmpty(userRole) || userRole.ToLower() != "superadmin")
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            return View();
+        }
+
+        // API endpoint to generate reports
+        [HttpPost]
+        [Route("SuperAdmin/GenerateReport")]
+        public async Task<IActionResult> GenerateReport([FromBody] GenerateReportRequestDto requestData)
+        {
+            var userRole = HttpContext.Session.GetString("UserRole");
+            if (string.IsNullOrEmpty(userRole) || userRole.ToLower() != "superadmin")
+            {
+                return Unauthorized();
+            }
+
+            try
+            {
+                var filter = new ReportFilterDto
+                {
+                    StartDate = requestData.StartDate,
+                    EndDate = requestData.EndDate,
+                    ProductName = requestData.ProductName,
+                    Category = requestData.Category,
+                    Status = requestData.Status,
+                    SalesStaff = requestData.SalesStaff
+                };
+
+                object report = null;
+
+                switch (requestData.ReportType?.ToLower())
+                {
+                    case "production":
+                        report = await _reportService.GenerateProductionReportAsync(filter);
+                        break;
+                    case "sales":
+                        report = await _reportService.GenerateSalesReportAsync(filter);
+                        break;
+                    case "inventory":
+                        report = await _reportService.GenerateInventoryReportAsync(filter);
+                        break;
+                    case "system":
+                    default:
+                        report = await _reportService.GenerateSystemReportAsync(filter);
+                        break;
+                }
+
+                return Json(new { success = true, data = report });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        // API endpoint to get production order details with issues and status history
+        [HttpGet]
+        [Route("SuperAdmin/GetProductionOrderDetails/{orderId}")]
+        public IActionResult GetProductionOrderDetails(int orderId)
+        {
+            var userRole = HttpContext.Session.GetString("UserRole");
+            if (string.IsNullOrEmpty(userRole) || userRole.ToLower() != "superadmin")
+            {
+                return Unauthorized();
+            }
+
+            try
+            {
+                var order = _context.ProductOrders
+                    .Include(p => p.ProductIssues)
+                    .Include(p => p.ProductionStatuses)
+                    .FirstOrDefault(p => p.ProdOrder_Id == orderId);
+
+                if (order == null)
+                {
+                    return Json(new { success = false, message = "Order not found" });
+                }
+
+                var orderDetails = new
+                {
+                    orderId = order.ProdOrder_Id,
+                    orderNumber = order.OrderNumber,
+                    productName = order.ProductName,
+                    quantity = order.Quantity,
+                    actualQuantity = order.ActualQuantity ?? 0,
+                    scrapQuantity = order.ScrapQuantity ?? 0,
+                    yieldPercentage = order.YieldPercentage ?? 0,
+                    sales = order.Sales,
+                    createdAt = order.CreatedAt,
+                    dueDate = order.DueDate,
+                    completedAt = order.CompletedAt,
+                    currentStatus = order.CurrentStatus,
+                    priority = order.Priority,
+                    overallProgress = order.OverallProgress,
+                    estimatedCompletionDate = order.EstimatedCompletionDate,
+                    issues = order.ProductIssues.Select(pi => new
+                    {
+                        issueId = pi.ProductIssue_Id,
+                        description = pi.Description,
+                        status = pi.Status,
+                        reportedAt = pi.ReportedAt,
+                        resolvedAt = pi.ResolvedAt
+                    }).ToList(),
+                    statusHistory = order.ProductionStatuses
+                        .OrderByDescending(ps => ps.TransitionDate)
+                        .Select(ps => new
+                        {
+                            status = ps.Status,
+                            progressPercentage = ps.ProgressPercentage,
+                            notes = ps.Notes,
+                            transitionDate = ps.TransitionDate,
+                            expectedCompletionDate = ps.ExpectedCompletionDate,
+                            actualCompletionDate = ps.ActualCompletionDate
+                        }).ToList()
+                };
+
+                return Json(new { success = true, data = orderDetails });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        // API endpoint to get production statistics dashboard
+        [HttpGet]
+        [Route("SuperAdmin/GetProductionStats")]
+        public IActionResult GetProductionStats([FromQuery] DateTime? startDate, [FromQuery] DateTime? endDate)
+        {
+            var userRole = HttpContext.Session.GetString("UserRole");
+            if (string.IsNullOrEmpty(userRole) || userRole.ToLower() != "superadmin")
+            {
+                return Unauthorized();
+            }
+
+            try
+            {
+                var start = startDate?.Date ?? DateTime.UtcNow.AddMonths(-1).Date;
+                var end = endDate?.Date.AddDays(1) ?? DateTime.UtcNow.Date.AddDays(1);
+
+                var totalOrders = _context.ProductOrders
+                    .Where(p => p.CreatedAt >= start && p.CreatedAt < end && !p.IsArchived)
+                    .Count();
+
+                var completedOrders = _context.ProductOrders
+                    .Where(p => p.CreatedAt >= start && p.CreatedAt < end && p.CompletedAt.HasValue && !p.IsArchived)
+                    .Count();
+
+                var pendingOrders = totalOrders - completedOrders;
+
+                var issuesOpenCount = _context.ProductIssues
+                    .Join(_context.ProductOrders,
+                        pi => pi.ProductOrder_Id,
+                        po => po.ProdOrder_Id,
+                        (pi, po) => new { Issue = pi, Order = po })
+                    .Where(x => x.Issue.Status == "Open" && x.Order.CreatedAt >= start && x.Order.CreatedAt < end && !x.Order.IsArchived)
+                    .Count();
+
+                var ordersWithIssues = _context.ProductOrders
+                    .Include(p => p.ProductIssues)
+                    .Where(p => p.CreatedAt >= start && p.CreatedAt < end && !p.IsArchived && p.ProductIssues.Any())
+                    .Count();
+
+                var defectRate = totalOrders > 0
+                    ? Math.Round((decimal)(ordersWithIssues * 100) / totalOrders, 2)
+                    : 0;
+
+                var completionRate = totalOrders > 0
+                    ? Math.Round((decimal)(completedOrders * 100) / totalOrders, 2)
+                    : 0;
+
+                var stats = new
+                {
+                    totalOrders,
+                    completedOrders,
+                    pendingOrders,
+                    completionRate,
+                    openIssuesCount = issuesOpenCount,
+                    ordersWithIssuesCount = ordersWithIssues,
+                    defectRate,
+                    dateRange = new { startDate = start.ToString("yyyy-MM-dd"), endDate = end.AddDays(-1).ToString("yyyy-MM-dd") }
+                };
+
+                return Json(new { success = true, data = stats });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
         }
     }
 }

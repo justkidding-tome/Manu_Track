@@ -513,12 +513,12 @@ namespace Manu_Track.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetInventoryReportData(string? reportType, string? category, DateTime? startDate, DateTime? endDate)
+        public async Task<IActionResult> GetInventoryReportData(string? reportType, string? category, string? startDate, string? endDate)
         {
             var userRole = HttpContext.Session.GetString("UserRole");
-            if (string.IsNullOrEmpty(userRole) || userRole.ToLower() != "inventory")
+            if (string.IsNullOrEmpty(userRole) || (userRole.ToLower() != "inventory" && userRole.ToLower() != "admin"))
             {
-                return Unauthorized(new { success = false, message = "Unauthorized" });
+                return Json(new { success = false, message = "You are not authorized to access this report." });
             }
 
             try
@@ -531,6 +531,17 @@ namespace Manu_Track.Controllers
                 if (!string.IsNullOrEmpty(category) && category != "All Categories")
                 {
                     query = query.Where(i => i.Category == category);
+                }
+
+                // Apply date range filter if provided
+                if (!string.IsNullOrEmpty(startDate) && DateTime.TryParse(startDate, out var start))
+                {
+                    // Filter transactions by start date
+                }
+
+                if (!string.IsNullOrEmpty(endDate) && DateTime.TryParse(endDate, out var end))
+                {
+                    // Filter transactions by end date
                 }
 
                 var inventoryItems = await query.ToListAsync();

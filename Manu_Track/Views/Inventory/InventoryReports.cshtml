@@ -226,12 +226,61 @@
 @section Scripts {
 <script>
     let reportData = null;
+    let isLoading = false;
 
     document.addEventListener('DOMContentLoaded', function () {
+        console.log('InventoryReports page loaded');
+
+        // Add event listeners to filter controls
+        const reportTypeSelect = document.getElementById('reportType');
+        const categorySelect = document.getElementById('categoryFilter');
+        const startDateInput = document.getElementById('startDate');
+        const endDateInput = document.getElementById('endDate');
+
+        if (reportTypeSelect) {
+            reportTypeSelect.addEventListener('change', function() {
+                console.log('Report type changed to:', this.value);
+                loadReportData();
+            });
+        }
+
+        if (categorySelect) {
+            categorySelect.addEventListener('change', function() {
+                console.log('Category filter changed to:', this.value);
+                loadReportData();
+            });
+        }
+
+        if (startDateInput) {
+            startDateInput.addEventListener('change', function() {
+                console.log('Start date changed to:', this.value);
+                loadReportData();
+            });
+        }
+
+        if (endDateInput) {
+            endDateInput.addEventListener('change', function() {
+                console.log('End date changed to:', this.value);
+                loadReportData();
+            });
+        }
+
         loadReportData();
     });
 
     async function loadReportData() {
+        if (isLoading) {
+            console.warn('Report is already loading');
+            return;
+        }
+
+        isLoading = true;
+        const generateBtn = document.querySelector('button[onclick="generateReport()"]');
+        if (generateBtn) {
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Loading...';
+        }
+
         const reportType = document.getElementById('reportType').value;
         const category = document.getElementById('categoryFilter').value;
         const startDate = document.getElementById('startDate').value;
@@ -244,21 +293,42 @@
             endDate: endDate || ''
         });
 
+        console.log('Loading report with params:', {
+            reportType: reportType,
+            category: category,
+            startDate: startDate,
+            endDate: endDate
+        });
+
         try {
             const response = await fetch(`@Url.Action("GetInventoryReportData", "Inventory")?${params}`);
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+
             const data = await response.json();
+            console.log('Report data received:', data);
 
             if (data.success) {
                 reportData = data;
                 updateMetrics(data);
                 updateStockTable(data.stockItems);
                 updateConsumptionTable(data.consumptionTrends, data.monthLabels);
+                console.log('Report generated successfully');
             } else {
-                showError(data.message || 'Failed to load report data');
+                console.error('Report generation failed:', data.message);
+                showError(data.message || 'Failed to load report data. Please try again.');
             }
         } catch (error) {
             console.error('Error loading report:', error);
-            showError('Failed to load report data');
+            showError(`Error: ${error.message}. Please check the console for details.`);
+        } finally {
+            isLoading = false;
+            if (generateBtn) {
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = 'Generate';
+            }
         }
     }
 
@@ -383,10 +453,15 @@
     }
 
     function showError(message) {
-        document.getElementById('stockTableBody').innerHTML = `
+        console.error('Displaying error:', message);
+        const tbody = document.getElementById('stockTableBody');
+        tbody.innerHTML = `
             <tr>
-                <td colspan="7" class="text-center py-4 text-danger">
-                    <i class="fas fa-exclamation-triangle me-2"></i>${escapeHtml(message)}
+                <td colspan="7" class="text-center py-4">
+                    <div class="alert alert-danger d-inline-block" role="alert">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Error:</strong> ${escapeHtml(message)}
+                    </div>
                 </td>
             </tr>`;
     }

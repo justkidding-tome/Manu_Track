@@ -10,10 +10,12 @@ namespace Manu_Track.Controllers
     public class AdminController : Controller
     {
         private readonly ApplicationDBContext _context;
+        private readonly IReportService _reportService;
 
-        public AdminController(ApplicationDBContext context)
+        public AdminController(ApplicationDBContext context, IReportService reportService)
         {
             _context = context;
+            _reportService = reportService;
         }
 
         [HttpGet]
@@ -1281,6 +1283,352 @@ namespace Manu_Track.Controllers
                 return $"\"{value.Replace("\"", "\"\"")}\"";
             }
             return value;
+        }
+
+        /// <summary>
+        /// Generate reports based on type (production, inventory, sales, system)
+        /// </summary>
+        [HttpPost]
+        [Route("Admin/GenerateReport")]
+        public async Task<IActionResult> GenerateReport([FromBody] ReportRequestDto request)
+        {
+            var userRole = HttpContext.Session.GetString("UserRole");
+            if (string.IsNullOrEmpty(userRole) || userRole.ToLower() != "admin")
+            {
+                return Json(new { success = false, message = "Unauthorized access" });
+            }
+
+            try
+            {
+                if (string.IsNullOrEmpty(request?.ReportType))
+                {
+                    return Json(new { success = false, message = "Report type is required" });
+                }
+
+                var filter = new ReportFilterDto
+                {
+                    StartDate = request.SelectedDate.HasValue ? request.SelectedDate.Value.AddMonths(-1) : DateTime.UtcNow.AddMonths(-1),
+                    EndDate = request.SelectedDate ?? DateTime.UtcNow
+                };
+
+                string html = string.Empty;
+
+                switch (request.ReportType.ToLower())
+                {
+                    case "production":
+                        var productionReport = await _reportService.GenerateProductionReportAsync(filter);
+                        html = RenderProductionReport(productionReport);
+                        break;
+
+                    case "inventory":
+                        var inventoryReport = await _reportService.GenerateInventoryReportAsync(filter);
+                        html = RenderInventoryReport(inventoryReport);
+                        break;
+
+                    case "sales":
+                        var salesReport = await _reportService.GenerateSalesReportAsync(filter);
+                        html = RenderSalesReport(salesReport);
+                        break;
+
+                    case "system":
+                        var systemReport = await _reportService.GenerateSystemReportAsync(filter);
+                        html = RenderSystemReport(systemReport);
+                        break;
+
+                    default:
+                        return Json(new { success = false, message = "Invalid report type" });
+                }
+
+                return Json(new { success = true, html = html });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = $"Error generating report: {ex.Message}" });
+            }
+        }
+
+        private string RenderProductionReport(ProductionReportDto report)
+        {
+            var html = new StringBuilder();
+            html.AppendLine($"<h3>{report.ReportTitle}</h3>");
+            html.AppendLine($"<p><strong>Generated:</strong> {report.GeneratedDate:MMMM dd, yyyy HH:mm}</p>");
+
+            html.AppendLine("<div class=\"report-summary\">");
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Total Orders</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.TotalOrders}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Completed</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.CompletedOrders}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Pending</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.PendingOrders}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Total Revenue</div>");
+            html.AppendLine($"<div class=\"summary-value\">${report.TotalRevenue:N2}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Avg Progress</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.AverageProgress}%</div>");
+            html.AppendLine("</div>");
+            html.AppendLine("</div>");
+
+            if (report.Orders.Any())
+            {
+                html.AppendLine("<table class=\"report-table\">");
+                html.AppendLine("<thead><tr>");
+                html.AppendLine("<th>Order #</th>");
+                html.AppendLine("<th>Product</th>");
+                html.AppendLine("<th>Quantity</th>");
+                html.AppendLine("<th>Status</th>");
+                html.AppendLine("<th>Progress</th>");
+                html.AppendLine("<th>Revenue</th>");
+                html.AppendLine("<th>Due Date</th>");
+                html.AppendLine("</tr></thead>");
+                html.AppendLine("<tbody>");
+
+                foreach (var order in report.Orders)
+                {
+                    html.AppendLine("<tr>");
+                    html.AppendLine($"<td>{order.OrderNumber}</td>");
+                    html.AppendLine($"<td>{order.ProductName}</td>");
+                    html.AppendLine($"<td>{order.Quantity}</td>");
+                    html.AppendLine($"<td>{order.Status}</td>");
+                    html.AppendLine($"<td>{order.Progress}%</td>");
+                    html.AppendLine($"<td>${order.Revenue:N2}</td>");
+                    html.AppendLine($"<td>{order.DueDate:MMM dd, yyyy}</td>");
+                    html.AppendLine("</tr>");
+                }
+
+                html.AppendLine("</tbody>");
+                html.AppendLine("</table>");
+            }
+            else
+            {
+                html.AppendLine("<p class=\"text-muted\">No production data available for the selected period.</p>");
+            }
+
+            return html.ToString();
+        }
+
+        private string RenderSalesReport(SalesReportDto report)
+        {
+            var html = new StringBuilder();
+            html.AppendLine($"<h3>{report.ReportTitle}</h3>");
+            html.AppendLine($"<p><strong>Generated:</strong> {report.GeneratedDate:MMMM dd, yyyy HH:mm}</p>");
+
+            html.AppendLine("<div class=\"report-summary\">");
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Total Transactions</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.TotalTransactions}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Total Revenue</div>");
+            html.AppendLine($"<div class=\"summary-value\">${report.TotalRevenue:N2}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Total Tax</div>");
+            html.AppendLine($"<div class=\"summary-value\">${report.TotalTaxCollected:N2}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Avg Transaction</div>");
+            html.AppendLine($"<div class=\"summary-value\">${report.AverageTransactionValue:N2}</div>");
+            html.AppendLine("</div>");
+            html.AppendLine("</div>");
+
+            if (report.Transactions.Any())
+            {
+                html.AppendLine("<table class=\"report-table\">");
+                html.AppendLine("<thead><tr>");
+                html.AppendLine("<th>Transaction #</th>");
+                html.AppendLine("<th>Customer</th>");
+                html.AppendLine("<th>Items</th>");
+                html.AppendLine("<th>Subtotal</th>");
+                html.AppendLine("<th>Tax</th>");
+                html.AppendLine("<th>Total</th>");
+                html.AppendLine("<th>Date</th>");
+                html.AppendLine("</tr></thead>");
+                html.AppendLine("<tbody>");
+
+                foreach (var txn in report.Transactions)
+                {
+                    html.AppendLine("<tr>");
+                    html.AppendLine($"<td>{txn.TransactionNumber}</td>");
+                    html.AppendLine($"<td>{txn.CustomerName}</td>");
+                    html.AppendLine($"<td>{txn.ItemCount}</td>");
+                    html.AppendLine($"<td>${txn.Subtotal:N2}</td>");
+                    html.AppendLine($"<td>${txn.TaxAmount:N2}</td>");
+                    html.AppendLine($"<td>${txn.TotalAmount:N2}</td>");
+                    html.AppendLine($"<td>{txn.TransactionDate:MMM dd, yyyy}</td>");
+                    html.AppendLine("</tr>");
+                }
+
+                html.AppendLine("</tbody>");
+                html.AppendLine("</table>");
+            }
+            else
+            {
+                html.AppendLine("<p class=\"text-muted\">No sales data available for the selected period.</p>");
+            }
+
+            return html.ToString();
+        }
+
+        private string RenderInventoryReport(InventoryReportDto report)
+        {
+            var html = new StringBuilder();
+            html.AppendLine($"<h3>{report.ReportTitle}</h3>");
+            html.AppendLine($"<p><strong>Generated:</strong> {report.GeneratedDate:MMMM dd, yyyy HH:mm}</p>");
+
+            html.AppendLine("<div class=\"report-summary\">");
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Total Items</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.TotalItems}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Total Quantity</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.TotalQuantity}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Low Stock Items</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.LowStockItems}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Inventory Value</div>");
+            html.AppendLine($"<div class=\"summary-value\">${report.TotalValue:N2}</div>");
+            html.AppendLine("</div>");
+            html.AppendLine("</div>");
+
+            if (report.Items.Any())
+            {
+                html.AppendLine("<table class=\"report-table\">");
+                html.AppendLine("<thead><tr>");
+                html.AppendLine("<th>Product</th>");
+                html.AppendLine("<th>Category</th>");
+                html.AppendLine("<th>Current Stock</th>");
+                html.AppendLine("<th>Minimum Level</th>");
+                html.AppendLine("<th>Status</th>");
+                html.AppendLine("<th>Unit Cost</th>");
+                html.AppendLine("<th>Total Value</th>");
+                html.AppendLine("</tr></thead>");
+                html.AppendLine("<tbody>");
+
+                foreach (var item in report.Items)
+                {
+                    var statusClass = item.CurrentQuantity <= item.MinimumQuantity ? "danger" : "success";
+                    var status = item.CurrentQuantity <= item.MinimumQuantity ? "Low Stock" : "Adequate";
+
+                    html.AppendLine("<tr>");
+                    html.AppendLine($"<td>{item.ProductName}</td>");
+                    html.AppendLine($"<td>{item.Category}</td>");
+                    html.AppendLine($"<td>{item.CurrentQuantity}</td>");
+                    html.AppendLine($"<td>{item.MinimumQuantity}</td>");
+                    html.AppendLine($"<td><span class=\"badge bg-{statusClass}\">{status}</span></td>");
+                    html.AppendLine($"<td>${item.UnitCost:N2}</td>");
+                    html.AppendLine($"<td>${item.TotalValue:N2}</td>");
+                    html.AppendLine("</tr>");
+                }
+
+                html.AppendLine("</tbody>");
+                html.AppendLine("</table>");
+            }
+            else
+            {
+                html.AppendLine("<p class=\"text-muted\">No inventory data available.</p>");
+            }
+
+            return html.ToString();
+        }
+
+        private string RenderSystemReport(ReportDataDto report)
+        {
+            var html = new StringBuilder();
+            html.AppendLine($"<h3>{report.ReportTitle}</h3>");
+            html.AppendLine($"<p><strong>Generated:</strong> {report.GeneratedDate:MMMM dd, yyyy HH:mm}</p>");
+
+            html.AppendLine("<div class=\"report-summary\">");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Total Production Orders</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.TotalProduction}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Completed Orders</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.CompletedOrders}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Pending Orders</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.PendingOrders}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Completion Rate</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.ProductionCompletion}%</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("</div>");
+
+            html.AppendLine("<h4 class=\"mt-4 mb-3\">Inventory Summary</h4>");
+            html.AppendLine("<div class=\"report-summary\">");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Total Items</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.TotalInventoryItems}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Inventory Value</div>");
+            html.AppendLine($"<div class=\"summary-value\">${report.TotalInventoryValue:N2}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("</div>");
+
+            html.AppendLine("<h4 class=\"mt-4 mb-3\">Sales Summary</h4>");
+            html.AppendLine("<div class=\"report-summary\">");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Total Revenue</div>");
+            html.AppendLine($"<div class=\"summary-value\">${report.TotalSalesRevenue:N2}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Avg Sales/Order</div>");
+            html.AppendLine($"<div class=\"summary-value\">${report.AverageSalesPerOrder:N2}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("</div>");
+
+            html.AppendLine("<h4 class=\"mt-4 mb-3\">User Summary</h4>");
+            html.AppendLine("<div class=\"report-summary\">");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Total Users</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.TotalUsers}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("<div class=\"summary-item\">");
+            html.AppendLine("<div class=\"summary-label\">Active Users</div>");
+            html.AppendLine($"<div class=\"summary-value\">{report.ActiveUsers}</div>");
+            html.AppendLine("</div>");
+
+            html.AppendLine("</div>");
+
+            return html.ToString();
         }
     }
 }

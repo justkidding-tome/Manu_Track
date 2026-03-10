@@ -66,6 +66,9 @@ builder.Services.AddScoped<ILowStockAlertService, LowStockAlertService>();
 builder.Services.AddScoped<IInventoryExportService, InventoryExportService>();
 // Unified alert service (replaces redundant LowStockAlertService and MaterialShortageAlerts)
 builder.Services.AddScoped<IUnifiedAlertService, UnifiedAlertService>();
+// Report services
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IReportExportService, ReportExportService>();
 // Email service
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
 builder.Services.AddScoped<IEmailService, EmailService>();
