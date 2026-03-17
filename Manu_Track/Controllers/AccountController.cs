@@ -76,6 +76,8 @@ namespace Manu_Track.Controllers
             if (ModelState.IsValid)
             {
                 // Validate user against database
+                
+                
                 var user = _context.Users.FirstOrDefault(u => u.Email == model.Email);
                 
                 if (user != null && user.IsActive)

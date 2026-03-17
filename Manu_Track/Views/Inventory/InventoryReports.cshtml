@@ -2,13 +2,13 @@
     ViewData["Title"] = "Inventory Reports";
 }
 
-<div class="container py-5">
+<div class="container py-5" id="printableArea">
     <div class="row align-items-center mb-4">
         <div class="col-md-8">
             <h1 class="fw-bold text-dark">Inventory Insights</h1>
             <p class="text-secondary mb-0">Monitor stock health, valuation, and consumption trends.</p>
         </div>
-        <div class="col-md-4 text-md-end mt-md-0 mt-3">
+        <div class="col-md-4 text-md-end mt-md-0 no-print mt-3">
             <a href="@Url.Action("Dashboard", "Inventory")" class="btn btn-outline-secondary btn-sm border-0">
                 <i class="fas fa-arrow-left me-1"></i> Dashboard
             </a>
@@ -51,23 +51,23 @@
         </div>
     </div>
 
-    <div class="card mb-4 border-0 shadow-sm">
+    <div class="card no-print mb-4 border-0 shadow-sm">
         <div class="card-body p-4">
             <div class="row g-3">
                 <div class="col-md-3">
                     <label class="form-label small fw-bold text-muted text-uppercase">Report Type</label>
                     <select class="form-select bg-light border-0" id="reportType">
-                        <option selected>Stock Level Report</option>
-                        <option>Stock Usage Report</option>
-                        <option>Inventory Valuation</option>
+                        <option value="StockLevel" selected>Stock Level Report</option>
+                        <option value="Usage">Stock Usage Report</option>
+                        <option value="Valuation">Inventory Valuation</option>
                     </select>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label small fw-bold text-muted text-uppercase">Category</label>
                     <select class="form-select bg-light border-0" id="categoryFilter">
-                        <option selected>All Categories</option>
-                        <option>Raw Materials</option>
-                        <option>Finished Goods</option>
+                        <option value="All" selected>All Categories</option>
+                        <option value="Raw Materials">Raw Materials</option>
+                        <option value="Finished Goods">Finished Goods</option>
                     </select>
                 </div>
                 <div class="col-md-4">
@@ -79,28 +79,10 @@
                     </div>
                 </div>
                 <div class="col-md-2 d-flex align-items-end">
-                    <button class="btn btn-primary w-100 fw-bold" onclick="generateReport()">Generate</button>
-                </div>
-            </div>
-            <div class="d-flex mt-3 gap-2 flex-wrap">
-                <div class="dropdown me-3">
-                    <button class="btn btn-link btn-sm text-decoration-none text-muted p-0 dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                        <i class="fas fa-file-excel me-1"></i> Export
+                    <button id="mainPrintBtn" class="btn btn-primary w-100 fw-bold" onclick="printReport()">
+                        <i class="fas fa-print me-1"></i> Print PDF
                     </button>
-                    <ul class="dropdown-menu">
-                        <li><a class="dropdown-item small" href="@Url.Action("ExportStockLevels", "Inventory")"><i class="fas fa-boxes me-2"></i>Stock Levels (CSV)</a></li>
-                        <li><a class="dropdown-item small" href="@Url.Action("ExportLowStockAlerts", "Inventory")"><i class="fas fa-exclamation-triangle me-2"></i>Low Stock Alerts (CSV)</a></li>
-                        <li><a class="dropdown-item small" href="@Url.Action("ExportInventoryValuation", "Inventory")"><i class="fas fa-dollar-sign me-2"></i>Inventory Valuation (CSV)</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item small" href="@Url.Action("ExportStockMovements", "Inventory")"><i class="fas fa-exchange-alt me-2"></i>Stock Movements (CSV)</a></li>
-                    </ul>
                 </div>
-                <a href="@Url.Action("PrintStockReport", "Inventory")" target="_blank" class="btn btn-link btn-sm text-decoration-none text-muted p-0 me-3">
-                    <i class="fas fa-print me-1"></i> Print Report
-                </a>
-                <a href="@Url.Action("LowStockAlerts", "Inventory")" class="btn btn-link btn-sm text-decoration-none text-danger p-0">
-                    <i class="fas fa-bell me-1"></i> View Alerts
-                </a>
             </div>
         </div>
     </div>
@@ -124,7 +106,7 @@
                 </thead>
                 <tbody class="border-top-0" id="stockTableBody">
                     <tr>
-                        <td colspan="7" class="text-center py-4 text-muted">
+                        <td colspan="7" class="text-muted py-4 text-center">
                             <span class="spinner-border spinner-border-sm me-2" role="status"></span>
                             Loading inventory data...
                         </td>
@@ -156,7 +138,7 @@
                     </thead>
                     <tbody id="consumptionTableBody">
                         <tr>
-                            <td colspan="8" class="text-center py-4 text-muted">
+                            <td colspan="8" class="text-muted py-4 text-center">
                                 <span class="spinner-border spinner-border-sm me-2" role="status"></span>
                                 Loading consumption data...
                             </td>
@@ -178,7 +160,6 @@
         border-radius: 12px;
     }
 
-    /* Subtle Background Badges */
     .bg-soft-success {
         background-color: #e8f5e9;
     }
@@ -187,7 +168,6 @@
         background-color: #ffebee;
     }
 
-    /* Status Badges */
     .badge {
         padding: 0.5em 0.8em;
         font-weight: 600;
@@ -205,7 +185,6 @@
         color: #c62828;
     }
 
-    /* Table Styling */
     .table thead th {
         font-size: 0.72rem;
         border-bottom: none;
@@ -217,271 +196,208 @@
         border-radius: 10px;
     }
 
-    /* Removes the 'Card Header Blue' for a cleaner look */
     .bg-primary {
         background-color: #0d6efd !important;
+    }
+
+    /* Print Specific Styles */
+    @@media print {
+        .no-print {
+            display: none !important;
+        }
+
+        body {
+            background-color: #fff !important;
+        }
+
+        .container {
+            max-width: 100% !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .card {
+            box-shadow: none !important;
+            border: 1px solid #eee !important;
+            page-break-inside: avoid;
+        }
+
+        .shadow-sm {
+            box-shadow: none !important;
+        }
+
+        .table {
+            width: 100% !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
     }
 </style>
 
 @section Scripts {
-<script>
-    let reportData = null;
-    let isLoading = false;
+    <script>
+        let isLoading = false;
 
-    document.addEventListener('DOMContentLoaded', function () {
-        console.log('InventoryReports page loaded');
+        document.addEventListener('DOMContentLoaded', function () {
+            loadReportData();
 
-        // Add event listeners to filter controls
-        const reportTypeSelect = document.getElementById('reportType');
-        const categorySelect = document.getElementById('categoryFilter');
-        const startDateInput = document.getElementById('startDate');
-        const endDateInput = document.getElementById('endDate');
-
-        if (reportTypeSelect) {
-            reportTypeSelect.addEventListener('change', function() {
-                console.log('Report type changed to:', this.value);
-                loadReportData();
+            // Sync filter changes with the server-side PDF generation link
+            ['reportType', 'categoryFilter', 'startDate', 'endDate'].forEach(id => {
+                document.getElementById(id).addEventListener('change', updatePdfUrl);
             });
-        }
-
-        if (categorySelect) {
-            categorySelect.addEventListener('change', function() {
-                console.log('Category filter changed to:', this.value);
-                loadReportData();
-            });
-        }
-
-        if (startDateInput) {
-            startDateInput.addEventListener('change', function() {
-                console.log('Start date changed to:', this.value);
-                loadReportData();
-            });
-        }
-
-        if (endDateInput) {
-            endDateInput.addEventListener('change', function() {
-                console.log('End date changed to:', this.value);
-                loadReportData();
-            });
-        }
-
-        loadReportData();
-    });
-
-    async function loadReportData() {
-        if (isLoading) {
-            console.warn('Report is already loading');
-            return;
-        }
-
-        isLoading = true;
-        const generateBtn = document.querySelector('button[onclick="generateReport()"]');
-        if (generateBtn) {
-            generateBtn.disabled = true;
-            generateBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Loading...';
-        }
-
-        const reportType = document.getElementById('reportType').value;
-        const category = document.getElementById('categoryFilter').value;
-        const startDate = document.getElementById('startDate').value;
-        const endDate = document.getElementById('endDate').value;
-
-        const params = new URLSearchParams({
-            reportType: reportType,
-            category: category,
-            startDate: startDate || '',
-            endDate: endDate || ''
         });
 
-        console.log('Loading report with params:', {
-            reportType: reportType,
-            category: category,
-            startDate: startDate,
-            endDate: endDate
-        });
+        async function printReport() {
+            // Fetch fresh data based on current filters before printing
+            await loadReportData();
 
-        try {
-            const response = await fetch(`@Url.Action("GetInventoryReportData", "Inventory")?${params}`);
+            // Brief timeout to ensure the browser has finished rendering the table rows
+            setTimeout(() => {
+                window.print();
+            }, 500);
+        }
 
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        async function loadReportData() {
+            if (isLoading) return;
+
+            isLoading = true;
+            const printBtn = document.getElementById('mainPrintBtn');
+            if (printBtn) {
+                printBtn.disabled = true;
+                printBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Loading...';
             }
 
-            const data = await response.json();
-            console.log('Report data received:', data);
+            const params = new URLSearchParams({
+                reportType: document.getElementById('reportType').value,
+                category: document.getElementById('categoryFilter').value,
+                startDate: document.getElementById('startDate').value || '',
+                endDate: document.getElementById('endDate').value || ''
+            });
 
-            if (data.success) {
-                reportData = data;
-                updateMetrics(data);
-                updateStockTable(data.stockItems);
-                updateConsumptionTable(data.consumptionTrends, data.monthLabels);
-                console.log('Report generated successfully');
-            } else {
-                console.error('Report generation failed:', data.message);
-                showError(data.message || 'Failed to load report data. Please try again.');
+            try {
+                const response = await fetch(`@Url.Action("GetInventoryReportData", "Inventory")?${params}`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const data = await response.json();
+                if (data.success) {
+                    updateMetrics(data);
+                    updateStockTable(data.stockItems);
+                    updateConsumptionTable(data.consumptionTrends, data.monthLabels);
+                    updatePdfUrl();
+                } else {
+                    showError(data.message || 'Failed to load report data.');
+                }
+            } catch (error) {
+                showError(`Error: ${error.message}`);
+            } finally {
+                isLoading = false;
+                if (printBtn) {
+                    printBtn.disabled = false;
+                    printBtn.innerHTML = '<i class="fas fa-print me-1"></i> Print PDF';
+                }
             }
-        } catch (error) {
-            console.error('Error loading report:', error);
-            showError(`Error: ${error.message}. Please check the console for details.`);
-        } finally {
-            isLoading = false;
-            if (generateBtn) {
-                generateBtn.disabled = false;
-                generateBtn.innerHTML = 'Generate';
+        }
+
+        function updatePdfUrl() {
+            const baseUrl = '@Url.Action("GenerateInventoryPdf", "Inventory")';
+            const params = new URLSearchParams({
+                reportType: document.getElementById('reportType').value,
+                category: document.getElementById('categoryFilter').value,
+                startDate: document.getElementById('startDate').value,
+                endDate: document.getElementById('endDate').value
+            });
+
+            const pdfBtn = document.getElementById('pdfDownloadBtn');
+            if (pdfBtn) { pdfBtn.href = `${baseUrl}?${params.toString()}`; }
+        }
+
+        function updateMetrics(data) {
+            document.getElementById('totalValuation').textContent = formatCurrency(data.totalValuation);
+            const changeSign = data.lastMonthChange >= 0 ? '+' : '';
+            const changeBadge = document.getElementById('valuationChange');
+            changeBadge.textContent = `${changeSign}${formatCurrency(data.lastMonthChange)} vs last month`;
+            changeBadge.className = data.lastMonthChange >= 0
+                ? 'badge bg-soft-success text-success fw-normal'
+                : 'badge bg-soft-danger text-danger fw-normal';
+
+            document.getElementById('turnoverRate').textContent = `${data.turnoverRate}x`;
+            document.getElementById('efficiencyRating').textContent = data.efficiencyRating;
+
+            const healthEl = document.getElementById('stockHealth');
+            healthEl.textContent = `${data.stockHealthPercent}%`;
+            healthEl.className = data.stockHealthPercent >= 80 ? 'fw-bold text-success mb-1'
+                : data.stockHealthPercent >= 50 ? 'fw-bold text-warning mb-1' : 'fw-bold text-danger mb-1';
+
+            document.getElementById('lowStockBadge').textContent = `${data.lowStockCount} items low stock`;
+        }
+
+        function updateStockTable(items) {
+            const tbody = document.getElementById('stockTableBody');
+            if (!items || items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-muted py-4 text-center">No items found</td></tr>`;
+                return;
             }
-        }
-    }
 
-    function updateMetrics(data) {
-        // Total Valuation
-        document.getElementById('totalValuation').textContent = formatCurrency(data.totalValuation);
-        
-        const changeSign = data.lastMonthChange >= 0 ? '+' : '';
-        const changeBadge = document.getElementById('valuationChange');
-        changeBadge.textContent = `${changeSign}${formatCurrency(data.lastMonthChange)} vs last month`;
-        changeBadge.className = data.lastMonthChange >= 0 
-            ? 'badge bg-soft-success text-success fw-normal' 
-            : 'badge bg-soft-danger text-danger fw-normal';
-
-        // Turnover Rate
-        document.getElementById('turnoverRate').textContent = `${data.turnoverRate}x`;
-        const efficiencyEl = document.getElementById('efficiencyRating');
-        efficiencyEl.textContent = data.efficiencyRating;
-        efficiencyEl.className = data.efficiencyRating === 'Optimal' ? 'text-info' 
-            : data.efficiencyRating === 'Good' ? 'text-success' : 'text-warning';
-
-        // Stock Health
-        const healthEl = document.getElementById('stockHealth');
-        healthEl.textContent = `${data.stockHealthPercent}%`;
-        healthEl.className = data.stockHealthPercent >= 80 ? 'fw-bold text-success mb-1' 
-            : data.stockHealthPercent >= 50 ? 'fw-bold text-warning mb-1' : 'fw-bold text-danger mb-1';
-
-        document.getElementById('lowStockBadge').textContent = `${data.lowStockCount} items low stock`;
-    }
-
-    function updateStockTable(items) {
-        const tbody = document.getElementById('stockTableBody');
-        
-        if (!items || items.length === 0) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="7" class="text-center py-4 text-muted">
-                        <i class="fas fa-box-open me-2"></i>No inventory items found
-                    </td>
-                </tr>`;
-            return;
+            tbody.innerHTML = items.map(item => {
+                const progressColor = item.healthPercent < 25 ? 'bg-danger' : item.healthPercent < 50 ? 'bg-warning' : 'bg-success';
+                const statusClass = item.status === 'LOW STOCK' ? 'badge-low' : 'badge-optimal';
+                return `
+                    <tr>
+                        <td class="ps-4">
+                            <div class="fw-bold text-dark">${escapeHtml(item.name)}</div>
+                            <small class="text-muted">${escapeHtml(item.sku)}</small>
+                        </td>
+                        <td><span class="badge bg-light text-dark border-0">${escapeHtml(item.category)}</span></td>
+                        <td style="width: 200px;">
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar ${progressColor}" style="width: ${item.healthPercent}%"></div>
+                            </div>
+                            <small class="text-muted d-block mt-1">${item.quantity} / ${item.maxQuantity} max</small>
+                        </td>
+                        <td class="fw-bold">${item.quantity}</td>
+                        <td>${formatCurrency(item.unitCost)}</td>
+                        <td>${formatCurrency(item.totalValue)}</td>
+                        <td class="pe-4"><span class="badge ${statusClass}">${item.status}</span></td>
+                    </tr>`;
+            }).join('');
         }
 
-        tbody.innerHTML = items.map(item => {
-            const progressColor = item.healthPercent < 25 ? 'bg-danger' 
-                : item.healthPercent < 50 ? 'bg-warning' : 'bg-success';
-            const statusClass = item.status === 'LOW STOCK' ? 'badge-low' : 'badge-optimal';
+        function updateConsumptionTable(trends, monthLabels) {
+            if (monthLabels && monthLabels.length === 6) {
+                const headerRow = document.getElementById('consumptionHeader');
+                headerRow.innerHTML = `<th class="ps-4">Item</th>` +
+                    monthLabels.map(m => `<th>${m}</th>`).join('') +
+                    `<th class="pe-4">Avg/Mo</th>`;
+            }
 
-            return `
-                <tr>
-                    <td class="ps-4">
-                        <div class="fw-bold text-dark">${escapeHtml(item.name)}</div>
-                        <small class="text-muted">${escapeHtml(item.sku)}</small>
-                    </td>
-                    <td><span class="badge bg-light text-dark border-0">${escapeHtml(item.category)}</span></td>
-                    <td style="width: 200px;">
-                        <div class="progress" style="height: 6px;">
-                            <div class="progress-bar ${progressColor}" style="width: ${item.healthPercent}%"></div>
-                        </div>
-                        <small class="text-muted d-block mt-1">${item.quantity} / ${item.maxQuantity} max</small>
-                    </td>
-                    <td class="fw-bold">${item.quantity}</td>
-                    <td>${formatCurrency(item.unitCost)}</td>
-                    <td>${formatCurrency(item.totalValue)}</td>
-                    <td class="pe-4"><span class="badge ${statusClass}">${item.status}</span></td>
-                </tr>`;
-        }).join('');
-    }
+            const tbody = document.getElementById('consumptionTableBody');
+            if (!trends || trends.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-muted py-4 text-center">No data available</td></tr>`;
+                return;
+            }
 
-    function updateConsumptionTable(trends, monthLabels) {
-        // Update header with month labels
-        if (monthLabels && monthLabels.length === 6) {
-            const headerRow = document.getElementById('consumptionHeader');
-            headerRow.innerHTML = `
-                <th class="ps-4">Item</th>
-                <th>${monthLabels[0]}</th>
-                <th>${monthLabels[1]}</th>
-                <th>${monthLabels[2]}</th>
-                <th>${monthLabels[3]}</th>
-                <th>${monthLabels[4]}</th>
-                <th>${monthLabels[5]}</th>
-                <th class="pe-4">Avg/Mo</th>`;
+            tbody.innerHTML = trends.map(item => `
+                <tr class="small">
+                    <td class="fw-bold ps-4">${escapeHtml(item.productName)}</td>
+                    ${item.monthlyData.map(val => `<td>${val}</td>`).join('')}
+                    <td class="fw-bold pe-4">${item.avgPerMonth}</td>
+                </tr>`).join('');
         }
 
-        const tbody = document.getElementById('consumptionTableBody');
-        
-        if (!trends || trends.length === 0) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="8" class="text-center py-4 text-muted">
-                        <i class="fas fa-chart-line me-2"></i>No consumption data available
-                    </td>
-                </tr>`;
-            return;
+        function formatCurrency(value) {
+            return '₱' + parseFloat(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 });
         }
 
-        tbody.innerHTML = trends.map(item => `
-            <tr class="small">
-                <td class="fw-bold ps-4">${escapeHtml(item.productName)}</td>
-                <td>${item.monthlyData[0]}</td>
-                <td>${item.monthlyData[1]}</td>
-                <td>${item.monthlyData[2]}</td>
-                <td>${item.monthlyData[3]}</td>
-                <td>${item.monthlyData[4]}</td>
-                <td>${item.monthlyData[5]}</td>
-                <td class="fw-bold pe-4">${item.avgPerMonth}</td>
-            </tr>`).join('');
-    }
-
-    function generateReport() {
-        loadReportData();
-    }
-
-    function formatCurrency(value) {
-        return '₱' + parseFloat(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text || '';
-        return div.innerHTML;
-    }
-
-    function showError(message) {
-        console.error('Displaying error:', message);
-        const tbody = document.getElementById('stockTableBody');
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="7" class="text-center py-4">
-                    <div class="alert alert-danger d-inline-block" role="alert">
-                        <i class="fas fa-exclamation-triangle me-2"></i>
-                        <strong>Error:</strong> ${escapeHtml(message)}
-                    </div>
-                </td>
-            </tr>`;
-    }
-
-    function exportToExcel() {
-        if (!reportData || !reportData.stockItems) {
-            alert('No data to export. Please generate a report first.');
-            return;
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text || '';
+            return div.innerHTML;
         }
 
-        let csv = 'Item Name,SKU,Category,Quantity,Unit Cost,Total Value,Status\n';
-        reportData.stockItems.forEach(item => {
-            csv += `"${item.name}","${item.sku}","${item.category}",${item.quantity},${item.unitCost},${item.totalValue},"${item.status}"\n`;
-        });
-
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = `inventory_report_${new Date().toISOString().split('T')[0]}.csv`;
-        link.click();
-    }
-</script>
+        function showError(message) {
+            const tbody = document.getElementById('stockTableBody');
+            tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center"><div class="alert alert-danger d-inline-block"><strong>Error:</strong> ${escapeHtml(message)}</div></td></tr>`;
+        }
+    </script>
 }
